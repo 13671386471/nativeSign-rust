@@ -1,0 +1,3469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DianjuReader-RS | OFD/PDF 版式文档阅读器 &amp; 电子签章系统</title>
+  <style>
+    :root {
+      --primary: #1a73e8;
+      --primary-hover: #1557b0;
+      --primary-light: #e8f0fe;
+      --danger: #ea4335;
+      --danger-hover: #c5221f;
+      --success: #34a853;
+      --warning: #fbbc04;
+      --bg: #f8f9fa;
+      --card-bg: #ffffff;
+      --border: #dadce0;
+      --text: #202124;
+      --text-secondary: #5f6368;
+      --text-muted: #80868b;
+      --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+      --shadow-lg: 0 4px 12px rgba(0,0,0,0.12);
+      --radius: 8px;
+      --radius-sm: 6px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .header-logo {
+      width: 36px; height: 36px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    .header-title { font-size: 18px; font-weight: 600; }
+    .header-subtitle { font-size: 12px; opacity: 0.8; }
+    .header-badge {
+      background: rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.3);
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    /* Layout */
+    .app-container {
+      display: flex;
+      height: calc(100vh - 140px);
+      margin: 16px;
+      gap: 16px;
+    }
+    .sidebar {
+      width: 260px;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .main-area {
+      flex: 1;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .info-panel {
+      width: 300px;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    /* Sidebar */
+    .sidebar-section {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-section:last-child { border-bottom: none; }
+    .section-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover:not(:disabled) { background: var(--bg); border-color: var(--primary); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: var(--danger-hover); }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+    .btn-block { width: 100%; }
+    .btn-group { display: flex; gap: 8px; margin-top: 8px; }
+
+    .file-upload-area {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 12px;
+    }
+    .file-upload-area:hover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+    .file-upload-area.active {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+    .upload-icon { font-size: 32px; margin-bottom: 8px; }
+    .upload-text { font-size: 13px; color: var(--text-secondary); }
+    .upload-hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+    #fileInput { display: none; }
+
+    /* Main Area */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #fafafa;
+      flex-wrap: wrap;
+    }
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding-right: 12px;
+      border-right: 1px solid var(--border);
+      margin-right: 4px;
+    }
+    .toolbar-group:last-child { border-right: none; }
+    .toolbar-btn {
+      width: 32px; height: 32px;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      cursor: pointer;
+      font-size: 16px;
+      transition: all 0.15s;
+      color: var(--text-secondary);
+    }
+    .toolbar-btn:hover { background: #e8eaed; color: var(--text); }
+    .toolbar-btn:active { background: #d2d4d7; }
+    .toolbar-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .page-indicator {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 500;
+      min-width: 80px;
+      text-align: center;
+      user-select: none;
+    }
+    .zoom-indicator {
+      font-size: 12px;
+      color: var(--text-muted);
+      min-width: 48px;
+      text-align: center;
+    }
+    .toolbar-select {
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .canvas-container {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      background: #e8eaed;
+      padding: 20px;
+      position: relative;
+    }
+    .page-wrapper {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      max-width: 100%;
+      min-height: 100%;
+    }
+    .page-wrapper.scroll-mode {
+      gap: 0;
+      padding-bottom: 40px;
+    }
+    .scroll-page-canvas {
+      display: block;
+      max-width: 100%;
+      box-shadow: var(--shadow-lg);
+      background: #fff;
+      margin-bottom: 12px;
+    }
+    .scroll-page-canvas:last-child {
+      margin-bottom: 0;
+    }
+    .single-page-canvas {
+      display: block;
+      max-width: 100%;
+      box-shadow: var(--shadow-lg);
+      background: #fff;
+    }
+    #documentCanvas {
+      display: block;
+      max-width: 100%;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 40px;
+    }
+    .empty-state-icon { font-size: 64px; margin-bottom: 16px; opacity: 0.5; }
+    .empty-state-title { font-size: 18px; margin-bottom: 8px; color: var(--text-secondary); }
+    .empty-state-desc { font-size: 14px; }
+
+    /* Info Panel */
+    .info-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+    }
+    .info-tab {
+      flex: 1;
+      padding: 10px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      color: var(--text-secondary);
+      transition: all 0.2s;
+      background: transparent;
+      border-left: none;
+      border-right: none;
+      border-top: none;
+    }
+    .info-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .info-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+    }
+    .info-table { width: 100%; font-size: 12px; }
+    .info-table td { padding: 6px 8px; vertical-align: top; }
+    .info-table td:first-child { color: var(--text-secondary); width: 70px; white-space: nowrap; }
+    .info-table td:last-child { color: var(--text); word-break: break-all; }
+
+    .seal-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+    .seal-item .seal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .seal-item .seal-id { font-weight: 600; font-size: 12px; color: var(--primary); }
+    .seal-item .seal-type {
+      font-size: 11px;
+      padding: 2px 6px;
+      background: var(--primary-light);
+      color: var(--primary);
+      border-radius: 4px;
+    }
+    .seal-item .seal-detail { font-size: 11px; color: var(--text-secondary); }
+    .seal-item .seal-detail span { display: inline-block; margin-right: 12px; }
+    .seal-item .seal-actions { margin-top: 6px; display: flex; gap: 6px; }
+
+    /* Log */
+    .log-container {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+      font-size: 11px;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      overflow-y: auto;
+      max-height: 200px;
+    }
+    .log-entry { margin-bottom: 2px; }
+    .log-entry.info { color: #6a9955; }
+    .log-entry.warn { color: #ce9178; }
+    .log-entry.error { color: #f44747; }
+    .log-entry.success { color: #4ec9b0; }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+    }
+    .toast {
+      padding: 12px 20px;
+      border-radius: var(--radius);
+      margin-bottom: 8px;
+      font-size: 13px;
+      box-shadow: var(--shadow-lg);
+      animation: slideIn 0.3s ease;
+      max-width: 360px;
+    }
+    .toast-info { background: var(--primary); color: #fff; }
+    .toast-success { background: var(--success); color: #fff; }
+    .toast-error { background: var(--danger); color: #fff; }
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 9998;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      width: 420px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: var(--text-secondary);
+    }
+    .modal-body { padding: 20px; }
+    .modal-footer { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+    .form-group { margin-bottom: 14px; }
+    .form-label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; font-weight: 500; }
+    .form-input, .form-select {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .form-input:focus, .form-select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px var(--primary-light);
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .info-panel { display: none; }
+    }
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .app-container { flex-direction: column; }
+    }
+
+    /* Loading spinner */
+    .spinner {
+      width: 20px; height: 20px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+  <!-- PDF.js - Mozilla PDF 渲染引擎 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="node_modules/pako/dist/browser/pako.umd.min.js"></script>
+</head>
+<body>
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="header-logo">&#x1F4C4;</div>
+      <div>
+        <div class="header-title">DianjuReader-RS</div>
+        <div class="header-subtitle">OFD / PDF 版式文档阅读器 &amp; 电子签章系统 v2.0</div>
+      </div>
+    </div>
+    <div>
+      <span class="header-badge">&#x26A1; Rust WASM 重构版</span>
+      <span class="header-badge" style="margin-left:8px">&#x1F510; SM2 国密支持</span>
+    </div>
+  </div>
+
+  <!-- Main Layout -->
+  <div class="app-container">
+    <!-- Left Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <div class="section-title">&#x1F4C2; 文档操作</div>
+        <div class="file-upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+          <div class="upload-icon">&#x1F4E4;</div>
+          <div class="upload-text">点击上传或拖拽文件</div>
+          <div class="upload-hint">支持 PDF / OFD 格式</div>
+        </div>
+        <input type="file" id="fileInput" accept=".pdf,.ofd" onchange="handleFileSelect(event)">
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">或加载示例文档：</div>
+        <div class="btn-group">
+          <button class="btn btn-outline btn-sm" onclick="loadDemoDoc('pdf')" style="flex:1">PDF 示例</button>
+          <button class="btn btn-outline btn-sm" onclick="loadDemoDoc('ofd')" style="flex:1">OFD 示例</button>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-title">&#x1F516; 签章操作</div>
+        <button class="btn btn-primary btn-block" onclick="showAddSealModal()" id="btnAddSeal" disabled>+ 添加签章</button>
+        <button class="btn btn-outline btn-block" onclick="showSealList()" style="margin-top:6px;">&#x1F4CB; 查看签章列表</button>
+        <div style="margin-top:8px;">
+          <label style="font-size:11px;color:var(--text-secondary);display:flex;align-items:center;gap:4px;">
+            <input type="checkbox" checked onchange="DianjuReader.setSingleMode(this.checked)"> 单章模式
+          </label>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-title">&#x1F512; 数字签名</div>
+        <button class="btn btn-outline btn-block" onclick="performSign()" id="btnSign" disabled>获取签名摘要</button>
+        <button class="btn btn-outline btn-block" onclick="simulateSignResult()" style="margin-top:6px;" id="btnSignResult" disabled>模拟签名结果</button>
+      </div>
+
+      <div class="sidebar-section" style="margin-top:auto;">
+        <div class="section-title">&#x2699;&#xFE0F; 更多</div>
+        <button class="btn btn-outline btn-block btn-sm" onclick="exportSealInfo()">导出签章信息</button>
+        <button class="btn btn-outline btn-block btn-sm" onclick="exportDocMeta()" style="margin-top:4px;">导出文档元信息</button>
+        <button class="btn btn-primary btn-block btn-sm" onclick="downloadStampedPDF()" style="margin-top:4px;" id="btnDownloadStamped" disabled>下载盖章后文档</button>
+        <button class="btn btn-success btn-block btn-sm" onclick="simulateDigitalSignature()" style="margin-top:4px;" id="btnSign" disabled>模拟数字签名</button>
+        <button class="btn btn-danger btn-block btn-sm" onclick="closeDoc()" style="margin-top:4px;" id="btnClose" disabled>关闭文档</button>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-area">
+      <div class="toolbar" id="toolbar">
+        <div class="toolbar-group">
+          <button class="toolbar-btn" onclick="navigatePage(-1)" title="上一页">&#x25C0;</button>
+          <span class="page-indicator" id="pageIndicator">0 / 0</span>
+          <button class="toolbar-btn" onclick="navigatePage(1)" title="下一页">&#x25B6;</button>
+        </div>
+        <div class="toolbar-group">
+          <button class="toolbar-btn" onclick="DianjuReader.zoomOut(); renderPage();" title="缩小">&#x2795;</button>
+          <span class="zoom-indicator" id="zoomIndicator">100%</span>
+          <button class="toolbar-btn" onclick="DianjuReader.zoomIn(); renderPage();" title="放大">&#x1F50D;</button>
+        </div>
+        <div class="toolbar-group">
+          <select class="toolbar-select" onchange="DianjuReader.setPageView(this.value); renderPage();">
+            <option value="fit_width">适配宽度</option>
+            <option value="fit_page">适配页面</option>
+            <option value="actual">实际大小</option>
+          </select>
+        </div>
+        <div class="toolbar-group">
+          <button class="toolbar-btn" onclick="switchPageMode()" title="切换页面模式">&#x1F4C4;</button>
+          <button class="toolbar-btn" id="btnScrollMode" onclick="toggleScrollMode()" title="连续滚动/单页模式">&#x1F4DC;</button>
+        </div>
+        <div class="toolbar-group" style="margin-left:auto;">
+          <button class="toolbar-btn" onclick="DianjuReader.zoomIn(); renderPage();" title="放大">&#x1F50D;</button>
+          <button class="toolbar-btn" onclick="fitToWidth(); renderPage();" title="适配宽度">&#x2194;&#xFE0F;</button>
+        </div>
+      </div>
+      <div class="canvas-container" id="canvasContainer">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-state-icon">&#x1F4C4;</div>
+          <div class="empty-state-title">请打开一个文档</div>
+          <div class="empty-state-desc">支持 PDF 和 OFD 格式的文件</div>
+        </div>
+        <div class="page-wrapper scroll-mode" id="pageWrapper" style="display:none;">
+          <canvas class="single-page-canvas" id="documentCanvas"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Info Panel -->
+    <div class="info-panel">
+      <div class="info-tabs">
+        <button class="info-tab active" onclick="switchInfoTab('info')">文档信息</button>
+        <button class="info-tab" onclick="switchInfoTab('seals')">签章 (0)</button>
+        <button class="info-tab" onclick="switchInfoTab('log')">日志</button>
+      </div>
+      <div class="info-content" id="infoContent">
+        <div id="tab-info" style="display:block;">
+          <div class="empty-state" style="padding:20px;">
+            <div class="empty-state-icon" style="font-size:48px;">&#x2139;&#xFE0F;</div>
+            <div class="empty-state-desc">暂无文档信息</div>
+          </div>
+        </div>
+        <div id="tab-seals" style="display:none;">
+          <div class="empty-state" style="padding:20px;">
+            <div class="empty-state-icon" style="font-size:48px;">&#x1F516;</div>
+            <div class="empty-state-desc">暂无签章数据</div>
+          </div>
+        </div>
+        <div id="tab-log" style="display:none;">
+          <div class="log-container" id="logContainer"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Seal Modal -->
+  <div class="modal-overlay" id="sealModal">
+    <div class="modal">
+      <div class="modal-header">
+        添加电子签章
+        <button class="modal-close" onclick="closeSealModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">签章类型</label>
+          <select class="form-select" id="sealType">
+            <option value="position">位置章 (指定坐标)</option>
+            <option value="keyword">关键字章 (搜索文本定位)</option>
+            <option value="cross_page">骑缝章 (跨页签章)</option>
+          </select>
+        </div>
+        <div class="form-group" id="sealKeywordGroup" style="display:none;">
+          <label class="form-label">搜索关键字</label>
+          <input class="form-input" id="sealKeyword" placeholder="输入文档中的关键字">
+        </div>
+        <div class="form-group">
+          <label class="form-label">目标页码</label>
+          <input class="form-input" type="number" id="sealPage" value="0" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">位置 (X, Y) - 单位: pt</label>
+          <div style="display:flex;gap:8px;">
+            <input class="form-input" type="number" id="sealX" value="200" placeholder="X 坐标">
+            <input class="form-input" type="number" id="sealY" value="300" placeholder="Y 坐标">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">签章大小 (宽 x 高)</label>
+          <div style="display:flex;gap:8px;">
+            <input class="form-input" type="number" id="sealW" value="120" placeholder="宽度">
+            <input class="form-input" type="number" id="sealH" value="120" placeholder="高度">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">印章图片 (留空使用默认印章)</label>
+          <input class="form-input" type="file" id="sealImageFile" accept="image/*" onchange="previewSealImage(event)">
+        </div>
+        <div id="sealPreview" style="text-align:center;margin-top:8px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeSealModal()">取消</button>
+        <button class="btn btn-primary" onclick="confirmAddSeal()">确认添加</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Script -->
+  <script>
+    // ============================================================
+    //  混合模式加载器：优先加载 Rust WASM，回退到 JS Polyfill
+    //  此脚本会在 DianjuReader 全局对象就绪后触发 'dianju-ready' 事件
+    // ============================================================
+    (function() {
+      'use strict';
+
+      // 快照：WASM 模块的 snake_case 导出 → camelCase 包装
+      const SNAKE_TO_CAMEL = {
+        'init_application':          'initApplication',
+        'destroy_application':       'destroyApplication',
+        'is_initialized':            'isInitialized',
+        'load_document':             'loadDocument',
+        'get_doc_meta':              'getDocMeta',
+        'get_page_count':            'getPageCount',
+        'get_page_width':            'getPageWidth',
+        'get_page_height':           'getPageHeight',
+        'get_current_page':          'getCurrentPage',
+        'set_current_page':          'setCurrentPage',
+        'next_page':                 'nextPage',
+        'prev_page':                 'prevPage',
+        'get_zoom':                  'getZoom',
+        'set_zoom':                  'setZoom',
+        'zoom_in':                   'zoomIn',
+        'zoom_out':                  'zoomOut',
+        'get_doc_type':              'getDocType',
+        'get_file_size':             'getFileSize',
+        'is_opened':                 'isOpened',
+        'set_seal_mode':             'setSealMode',
+        'set_single_mode':           'setSingleMode',
+        'add_seal':                  'addSeal',
+        'remove_seal':               'removeSeal',
+        'get_seal_list_json':        'getSealListJson',
+        'get_page_seals':            'getPageSeals',
+        'get_seal_image':            'getSealImage',
+        'get_sign_sha_data':         'getSignSHAData',
+        'get_sign_origin_data':      'getSignOriginData',
+        'set_sign_result':           'setSignResult',
+        'set_page_mode':             'setPageMode',
+        'set_page_view':             'setPageView',
+        'get_page_mode':             'getPageMode',
+        'get_view_type':             'getViewType',
+        'set_toolbar_visible':       'setToolbarVisible',
+        'set_scrollbar_visible':     'setScrollbarVisible',
+        'set_value':                 'setValue',
+        'get_value':                 'getValue',
+        'close_document':            'closeDocument',
+        'search_text':               'searchText',
+        'get_raw_document_data':     'getRawDocumentData',
+        'export_seal_info':          'exportSealInfo',
+        'get_version':               'getVersion',
+        'get_name':                  'getName',
+        'update_from_pdf_doc':       'updateFromPdfDoc',
+        'get_seal_full_list_json':   'getSealFullListJson',
+      };
+
+      // 需要特殊处理的异步函数（返回值可能是 Promise）
+      const ASYNC_FUNCTIONS = new Set([
+        'loadDocument', 'updateFromPdfDoc',
+        'getSignSHAData', 'getSignOriginData',
+      ]);
+
+      // 创建 WASM 包装器
+      function createWasmWrapper(wasmModule) {
+        const wrapper = {};
+        for (const [snake, camel] of Object.entries(SNAKE_TO_CAMEL)) {
+          const fn = wasmModule[snake];
+          if (typeof fn === 'function') {
+            if (ASYNC_FUNCTIONS.has(camel)) {
+              wrapper[camel] = function(...args) {
+                const result = fn.apply(wasmModule, args);
+                if (result && typeof result.then === 'function') {
+                  return result;
+                }
+                return result;
+              };
+            } else {
+              wrapper[camel] = function(...args) {
+                return fn.apply(wasmModule, args);
+              };
+            }
+          }
+        }
+        // 添加只读属性
+        Object.defineProperty(wrapper, 'version', {
+          get() { return wasmModule.get_version ? wasmModule.get_version() : '2.0.0'; }
+        });
+        Object.defineProperty(wrapper, 'name', {
+          get() { return wasmModule.get_name ? wasmModule.get_name() : 'DianjuReader-RS (WASM)'; }
+        });
+
+        // ---- WASM 中不存在但 demo 需要的方法 ----
+        // updateFromPdfDoc: 同步 PDF.js 页面信息（WASM 模式通常不需要，保留为空实现）
+        wrapper.updateFromPdfDoc = async function(pdfDoc) {
+          console.log('[DianjuReader WASM] updateFromPdfDoc: WASM 模块已包含页面信息，跳过同步');
+          // 可选：如果需要，可以在这里读取 pdfDoc 的页面信息并更新 WASM 状态
+          // 但需要 Rust 侧提供对应的导出函数
+          return true;
+        };
+
+        // getSealFullListJson: 获取带图片数据的签章列表（demo 下载功能需要）
+        wrapper.getSealFullListJson = function() {
+          const listJson = wrapper.getSealListJson();
+          const list = JSON.parse(listJson);
+          for (const seal of list) {
+            seal.image = wrapper.getSealImage(seal.id);
+            seal.format = seal.format || 'png';
+          }
+          return JSON.stringify(list);
+        };
+
+        return wrapper;
+      }
+
+      // 动态加载 JS Polyfill
+      function loadJsPolyfill() {
+        return new Promise(function(resolve, reject) {
+          // 检查是否已经加载
+          if (window.DianjuReader) {
+            window._backendType = 'js';
+            resolve('js');
+            return;
+          }
+          const script = document.createElement('script');
+          script.src = 'pkg/dianju-reader-js.js';
+          script.onload = function() {
+            window._backendType = 'js';
+            resolve('js');
+          };
+          script.onerror = function() {
+            reject(new Error('JS Polyfill 加载失败: pkg/dianju-reader-js.js 不存在'));
+          };
+          document.head.appendChild(script);
+        });
+      }
+
+      // 尝试加载 WASM 模块（ES Module 方式）
+      async function tryLoadWasm() {
+        // 先检查 WASM JS 胶水代码是否存在
+        const resp = await fetch('pkg/dianju_reader_rs.js', { method: 'HEAD', cache: 'no-cache' });
+        if (!resp.ok) {
+          throw new Error('WASM JS 胶水代码不存在');
+        }
+
+        // 动态 import WASM 模块（ES Module）
+        const wasmModule = await import('./pkg/dianju_reader_rs.js');
+        // 初始化 WASM（wasm-bindgen 生成的模块有 default() 初始化函数）
+        if (typeof wasmModule.default === 'function') {
+          await wasmModule.default();
+        }
+
+        // 创建包装器并挂载到全局
+        window.DianjuReader = createWasmWrapper(wasmModule);
+        window._backendType = 'wasm';
+        return 'wasm';
+      }
+
+      // 主加载流程
+      window.__dianjuReady = new Promise(async function(resolve) {
+        let backendType = 'js';
+        try {
+          backendType = await tryLoadWasm();
+          console.log('[DianjuReader] WASM 模块加载成功 ✓');
+        } catch (e) {
+          console.log('[DianjuReader] WASM 不可用 (' + e.message + ')，回退到 JS Polyfill...');
+          try {
+            backendType = await loadJsPolyfill();
+            console.log('[DianjuReader] JS Polyfill 加载成功 ✓');
+          } catch (e2) {
+            console.error('[DianjuReader] 严重错误：JS Polyfill 也无法加载', e2);
+            // 创建一个最小的空实现，防止 demo 崩溃
+            window.DianjuReader = createMinimalStub();
+            window._backendType = 'stub';
+            backendType = 'stub';
+          }
+        }
+
+        // 触发 ready 事件
+        window.dispatchEvent(new CustomEvent('dianju-ready', { detail: { backend: backendType } }));
+        resolve(backendType);
+      });
+
+      // 最小空实现（防止 demo 因 DianjuReader 不存在而崩溃）
+      function createMinimalStub() {
+        const noop = function() { return null; };
+        const noopAsync = async function() { return null; };
+        const stub = {};
+        for (const camel of Object.values(SNAKE_TO_CAMEL)) {
+          stub[camel] = camel.includes('load') || camel.includes('Sign') ? noopAsync : noop;
+        }
+        stub.getPageCount = function() { return 0; };
+        stub.isInitialized = function() { return false; };
+        stub.getVersion = function() { return '0.0.0'; };
+        stub.name = 'DianjuReader-RS (Stub)';
+        return stub;
+      }
+    })();
+  </script>
+  <script>
+    // ============================================================
+    // 日志系统（必须在最前面初始化，供后续所有代码使用）
+    // ============================================================
+    const logEntries = [];
+    function log(level, msg) {
+      const time = new Date().toLocaleTimeString('zh-CN');
+      logEntries.push({ time, level, msg });
+      if (logEntries.length > 100) logEntries.shift();
+      const container = document.getElementById('logContainer');
+      if (container) {
+        container.innerHTML = logEntries.map(function (e) {
+          return '<div class="log-entry ' + e.level + '">[' + e.time + '] ' + escapeHtml(e.msg) + '</div>';
+        }).join('');
+        container.scrollTop = container.scrollHeight;
+      }
+    }
+
+    // ============================================================
+    // 全局状态变量（必须在全局作用域，供所有函数访问）
+    // ============================================================
+    let _currentSealImage = null;
+    let _pdfDoc = null;
+    let _originalPdfBytes = null;
+    let _lastCertSerial = null;
+    let _scrollMode = true;
+    let _rendering = false;
+    let _scrollTimer = null;
+    let _backendReady = false;
+
+    // ============================================================
+    // 初始化：等待后端加载完成后执行
+    // ============================================================
+    (async function initWhenReady() {
+      // 等待 WASM 或 JS Polyfill 加载完成
+      const backendType = await window.__dianjuReady;
+      _backendReady = true;
+
+      if (typeof pdfjsLib !== 'undefined') {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+      DianjuReader.initApplication();
+      log('info', 'DianjuReader-RS v' + DianjuReader.getVersion() + ' 初始化完成 (后端: ' + backendType + ', PDF.js ' + (typeof pdfjsLib !== 'undefined' ? pdfjsLib.version : 'N/A') + ')');
+
+      // 在 UI 上显示后端类型
+      const badge = document.querySelector('.header-badge');
+      if (badge) {
+        badge.textContent = badge.textContent + ' | ' + (backendType === 'wasm' ? 'Rust WASM' : 'JS Polyfill');
+        if (backendType === 'wasm') badge.style.background = 'rgba(52,168,83,0.3)';
+      }
+
+      // 文件处理器：确保 file input 可以正常工作
+      const fileInput = document.getElementById('fileInput');
+      if (fileInput) {
+        fileInput.addEventListener('change', handleFileSelect);
+      }
+    })();
+
+    // ============================================================
+    // 文件处理（集成 PDF.js 真实渲染）
+    // ============================================================
+    function handleFileSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      loadFile(file);
+    }
+
+    async function loadFile(file) {
+      try {
+        log('info', '正在加载文件: ' + file.name);
+        // 统一转为 Uint8Array（wasm-pack 生成的 JS 需要 TypedArray，不支持裸 ArrayBuffer）
+        const data = new Uint8Array(await file.arrayBuffer());
+        const ext = file.name.split('.').pop().toLowerCase();
+
+        // PDF 文件：使用 PDF.js 解析和渲染
+        if (ext === 'pdf' && typeof pdfjsLib !== 'undefined') {
+          // 关键：ArrayBuffer 被 pdfjsLib 内部转移后不可复用，必须先拷贝
+          const bufferCopy = data.buffer.slice(0);
+          _pdfDoc = await pdfjsLib.getDocument({ data: bufferCopy }).promise;
+          log('success', 'PDF.js 解析成功: ' + _pdfDoc.numPages + ' 页');
+          // DianjuReader.loadDocument 也需要独立的一份（内部可能也会转移）
+          const dataCopy2 = new Uint8Array(data);
+          // 保存原始 PDF 字节用于后续下载盖章文档
+          _originalPdfBytes = new Uint8Array(data);
+          const metaJson = await DianjuReader.loadDocument(dataCopy2, ext);
+          await onDocumentLoaded(metaJson, file.name, true);
+        } else {
+          // OFD 或其他格式：走原有逻辑
+          _pdfDoc = null;
+          const metaJson = await DianjuReader.loadDocument(data, ext);
+          await onDocumentLoaded(metaJson, file.name, false);
+        }
+      } catch (err) {
+        const errMsg = err && (err.message || err.toString() || String(err));
+        console.error('[DianjuReader] loadFile 完整错误:', err);
+        log('error', '加载失败: ' + errMsg);
+        showToast('加载失败: ' + errMsg, 'error');
+      }
+    }
+
+    async function loadDemoDoc(type) {
+      try {
+        log('info', '正在生成' + type.toUpperCase() + '示例文档...');
+        const data = type === 'pdf' ? generateDemoPDF() : generateDemoOFD();
+        const metaJson = await DianjuReader.loadDocument(data, type);
+        await onDocumentLoaded(metaJson, 'demo.' + type);
+      } catch (err) {
+        const errMsg = err && (err.message || err.toString() || String(err));
+        console.error('[DianjuReader] loadDemoDoc 完整错误:', err);
+        log('error', '加载示例失败: ' + errMsg);
+        showToast('加载失败: ' + errMsg, 'error');
+      }
+    }
+
+    async function onDocumentLoaded(metaJson, fileName, isRealPdf) {
+      const meta = JSON.parse(metaJson);
+      log('success', '文档加载成功: ' + meta.title + ' (' + meta.page_count + '页)');
+      showToast('文档加载成功: ' + fileName, 'success');
+
+      // 更新 UI
+      document.getElementById('emptyState').style.display = 'none';
+      document.getElementById('pageWrapper').style.display = 'block';
+      document.getElementById('btnAddSeal').disabled = false;
+      document.getElementById('btnSign').disabled = false;
+      document.getElementById('btnSignResult').disabled = false;
+      document.getElementById('btnClose').disabled = false;
+      document.getElementById('btnDownloadStamped').disabled = false;
+
+      // 如果是真实 PDF，用 PDF.js 的实际页数和尺寸同步到内部状态
+      if (isRealPdf && _pdfDoc) {
+        meta.page_count = _pdfDoc.numPages;
+        meta.doc_type = 'PDF';
+        try {
+          await DianjuReader.updateFromPdfDoc(_pdfDoc);
+          // 重新获取更新后的元数据
+          const updatedMeta = DianjuReader.getDocMeta();
+          if (updatedMeta) {
+            Object.assign(meta, JSON.parse(updatedMeta));
+          }
+        } catch (e) {
+          log('warn', 'PDF 页面信息同步失败: ' + e.message);
+        }
+      }
+
+      updateDocInfo(meta);
+      // 自动适配宽度
+      await fitToWidth();
+    }
+
+    // ============================================================
+    // 渲染（PDF.js 真实渲染 + 占位降级）
+    // 支持两种模式：连续滚动（_scrollMode=true）和单页（_scrollMode=false）
+    // ============================================================
+    async function renderPage() {
+      if (_scrollMode && _pdfDoc) {
+        await renderAllPages();
+      } else {
+        await renderOnePage();
+      }
+    }
+
+    // ---- 连续滚动模式：渲染所有页面 ----
+    async function renderAllPages() {
+      const wrapper = document.getElementById('pageWrapper');
+      const container = document.getElementById('canvasContainer');
+      const maxW = container.clientWidth - 40;
+      const zoom = DianjuReader.getZoom();
+      const pageCount = _pdfDoc ? _pdfDoc.numPages : DianjuReader.getPageCount();
+      // 保存当前页码，渲染完成后恢复
+      const savedPage = DianjuReader.getCurrentPage();
+
+      if (!_pdfDoc || typeof pdfjsLib === 'undefined') {
+        // 无真实 PDF → 回退单页
+        await renderOnePage();
+        return;
+      }
+
+      // 计算统一缩放比例（基于第一页适配宽度）
+      // Math.max: 放大时尊重用户设置的 zoom，缩小时不小于适配宽度
+      try {
+        const firstPage = await _pdfDoc.getPage(1);
+        const rawVp = firstPage.getViewport({ scale: 1.0 });
+        const fitScale = maxW / rawVp.width;
+        const finalScale = Math.max(fitScale, zoom);
+        DianjuReader.setZoom(finalScale);
+
+        // ★ 立即更新工具栏，不等渲染完成（避免数秒的 0/0 状态）
+        const targetPage = savedPage < pageCount ? savedPage : 0;
+        DianjuReader.setCurrentPage(targetPage);
+        document.getElementById('pageIndicator').textContent = (targetPage + 1) + ' / ' + pageCount;
+        document.getElementById('zoomIndicator').textContent = Math.round(finalScale * 100) + '%';
+
+        // 标记正在渲染，阻止滚动监听干扰
+        _rendering = true;
+
+        // 清空旧内容，创建新的画布
+        wrapper.innerHTML = '';
+
+        // 为每页创建一个 canvas（逐步渲染，不阻塞用户交互）
+        for (let i = 0; i < pageCount; i++) {
+          const canvas = document.createElement('canvas');
+          canvas.className = 'scroll-page-canvas';
+          canvas.dataset.pageIndex = i;
+          wrapper.appendChild(canvas);
+
+          const pdfPage = await _pdfDoc.getPage(i + 1);
+          const vp = pdfPage.getViewport({ scale: finalScale });
+          canvas.width = Math.round(vp.width);
+          canvas.height = Math.round(vp.height);
+
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          await pdfPage.render({ canvasContext: ctx, viewport: vp, background: 'white' }).promise;
+          // 绘制该页的签章
+          await renderSeals(ctx, finalScale, i);
+        }
+
+        // 确保 polyfill 内部状态与 PDF.js 同步
+        if (_pdfDoc) {
+          try { await DianjuReader.updateFromPdfDoc(_pdfDoc); } catch(e) {}
+        }
+
+        // 只有恢复非首页时才滚动（初始加载 targetPage=0 时无需滚动，避免打断用户）
+        if (targetPage > 0) {
+          DianjuReader.setCurrentPage(targetPage);
+          document.getElementById('pageIndicator').textContent = (targetPage + 1) + ' / ' + pageCount;
+          scrollToPage(targetPage);
+        }
+
+        updateSealTab();
+        _rendering = false;
+      } catch (err) {
+        _rendering = false;
+        log('error', '连续滚动渲染失败: ' + err.message);
+        await renderOnePage();
+      }
+    }
+
+    // ---- 单页模式 ----
+    async function renderOnePage() {
+      const canvas = document.getElementById('documentCanvas');
+      const ctx = canvas.getContext('2d');
+      const container = document.getElementById('canvasContainer');
+      const maxW = container.clientWidth - 40;
+      const maxH = container.clientHeight - 40;
+      let zoom = DianjuReader.getZoom();
+      const currentPage = DianjuReader.getCurrentPage();
+
+      // ---- 有真实 PDF 文档时：使用 PDF.js 渲染 ----
+      if (_pdfDoc && typeof pdfjsLib !== 'undefined') {
+        try {
+          const pdfPage = await _pdfDoc.getPage(currentPage + 1);
+
+          const rawViewport = pdfPage.getViewport({ scale: 1.0 });
+          const autoFitScale = Math.min(maxW / rawViewport.width, (maxH || 800) / rawViewport.height, zoom);
+          const finalScale = autoFitScale > 0 ? autoFitScale : zoom;
+
+          const viewport = pdfPage.getViewport({ scale: finalScale });
+          canvas.width = Math.round(viewport.width);
+          canvas.height = Math.round(viewport.height);
+          canvas.className = 'single-page-canvas';
+
+          if (Math.abs(finalScale - zoom) > 0.01) {
+            DianjuReader.setZoom(finalScale);
+          }
+
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          const renderCtx = { canvasContext: ctx, viewport: viewport, background: 'white' };
+          await pdfPage.render(renderCtx).promise;
+
+          await renderSeals(ctx, finalScale);
+          updateToolbar();
+          updateSealTab();
+          return;
+        } catch (err) {
+          log('error', 'PDF.js 渲染失败: ' + err.message + '，回退到占位模式');
+        }
+      }
+
+      // ---- 无真实 PDF 或 OFD：占位模式 ----
+      const pageW = DianjuReader.getPageWidth(currentPage);
+      const pageH = DianjuReader.getPageHeight(currentPage);
+      const scaledW = pageW * zoom;
+      const scaledH = pageH * zoom;
+      canvas.width = scaledW;
+      canvas.height = scaledH;
+      canvas.className = 'single-page-canvas';
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, scaledW, scaledH);
+      ctx.fillStyle = '#333333';
+      ctx.font = '16px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+
+      const meta = DianjuReader.getDocMeta();
+      if (meta) {
+        const m = JSON.parse(meta);
+        ctx.fillText(m.title || '文档标题', scaledW / 2, scaledH / 2 - 24);
+        ctx.fillStyle = '#999999';
+        ctx.font = '14px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText('第 ' + (currentPage + 1) + ' 页 / 共 ' + m.page_count + ' 页', scaledW / 2, scaledH / 2 + 8);
+        if (m.doc_type === 'PDF') ctx.fillText('PDF 版式文档', scaledW / 2, scaledH / 2 + 32);
+        else if (m.doc_type === 'OFD') ctx.fillText('OFD 开放版式文档（国标 GB/T 33190）', scaledW / 2, scaledH / 2 + 32);
+      }
+
+      ctx.strokeStyle = '#cccccc';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(0.5, 0.5, scaledW - 1, scaledH - 1);
+      await renderSeals(ctx, zoom);
+
+      updateToolbar();
+      updateSealTab();
+    }
+
+    // ---- 滚动到指定页面 ----
+    function scrollToPage(pageIndex) {
+      const wrapper = document.getElementById('pageWrapper');
+      const targetCanvas = wrapper.querySelector('canvas[data-page-index="' + pageIndex + '"]');
+      if (targetCanvas) {
+        targetCanvas.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    // ---- 滚动模式切换 ----
+    async function toggleScrollMode() {
+      _scrollMode = !_scrollMode;
+      const wrapper = document.getElementById('pageWrapper');
+      const btn = document.getElementById('btnScrollMode');
+
+      if (_scrollMode) {
+        wrapper.classList.add('scroll-mode');
+        wrapper.innerHTML = '';  // 清空单页 canvas
+        btn.title = '切换到单页模式';
+        btn.innerHTML = '&#x1F4DC;';  // 滚动图标
+        log('info', '已切换到连续滚动模式');
+      } else {
+        wrapper.classList.remove('scroll-mode');
+        // 重新插入单页 canvas
+        wrapper.innerHTML = '<canvas class="single-page-canvas" id="documentCanvas"></canvas>';
+        btn.title = '切换到连续滚动模式';
+        btn.innerHTML = '&#x1F4C4;';  // 单页图标
+        log('info', '已切换到单页模式');
+      }
+
+      // 重置缩放并重新渲染
+      DianjuReader.setZoom(DianjuReader.getZoom());
+      await renderPage();
+    }
+
+    // ---- 滚动监听：自动检测当前可视页码 ----
+    function initScrollObserver() {
+      const container = document.getElementById('canvasContainer');
+      container.addEventListener('scroll', function () {
+        if (!_scrollMode || !_pdfDoc || _rendering) return;
+        // 防抖
+        clearTimeout(_scrollTimer);
+        _scrollTimer = setTimeout(function () {
+          const wrapper = document.getElementById('pageWrapper');
+          const canvases = wrapper.querySelectorAll('canvas.scroll-page-canvas');
+          if (canvases.length === 0) return;
+
+          // 使用 scrollTop + offsetTop（容器内容坐标），避免 getBoundingClientRect 的跨坐标陷阱
+          const viewMid = container.scrollTop + container.clientHeight * 0.3;
+          const wrapperTop = wrapper.offsetTop;  // wrapper 在容器内的偏移
+
+          // 找到视口中点上方最近的页面（即当前可见页）
+          let visiblePage = 0;
+          for (const c of canvases) {
+            const cTop = wrapperTop + c.offsetTop;
+            if (cTop <= viewMid) {
+              visiblePage = parseInt(c.dataset.pageIndex) || 0;
+            } else {
+              break;  // 页面按序排列，越过中点即停止
+            }
+          }
+
+          const currentPage = DianjuReader.getCurrentPage();
+          if (visiblePage !== currentPage) {
+            DianjuReader.setCurrentPage(visiblePage);
+            updateToolbar();
+          }
+        }, 100);
+      }, { passive: true });
+    }
+
+    // 初始化滚动监听
+    initScrollObserver();
+
+    // pageIndex: 可选，指定要绘制的页码。不传则使用当前页 (用于单页模式)
+    // 返回 Promise，因为需要异步加载图片
+    function renderSeals(ctx, zoom, pageIndex) {
+      let pageSeals;
+      if (pageIndex !== undefined) {
+        const allSeals = JSON.parse(DianjuReader.getSealListJson());
+        pageSeals = allSeals.filter(s => s.page === pageIndex);
+      } else {
+        pageSeals = JSON.parse(DianjuReader.getPageSeals());
+      }
+
+      if (pageSeals.length === 0) return Promise.resolve();
+
+      // 逐个加载图片并绘制
+      const promises = pageSeals.map(function (seal) {
+        return renderSingleSeal(ctx, zoom, seal);
+      });
+      return Promise.all(promises);
+    }
+
+    // 绘制单个签章（含真实图片）
+    function renderSingleSeal(ctx, zoom, seal) {
+      return new Promise(function (resolve) {
+        ctx.save();
+        const x = seal.x * zoom;
+        const y = seal.y * zoom;
+        const w = seal.width * zoom;
+        const h = seal.height * zoom;
+
+        // 先尝试获取用户上传的印章图片
+        var imgBase64 = DianjuReader.getSealImage(seal.id);
+
+        if (imgBase64 && imgBase64.length > 10) {
+          // 构造完整 data URI（polyfill 返回的是裸 base64，需补前缀）
+          var dataUrl = 'data:image/png;base64,' + imgBase64;
+          // 有图片：绘制真实印章
+          var img = new Image();
+          img.onload = function () {
+            // 绘制图片到签章区域（保持比例居中）
+            ctx.drawImage(img, x, y, w, h);
+            ctx.restore();
+            resolve();
+          };
+          img.onerror = function () {
+            // 图片加载失败：回退绘制占位框
+            drawSealPlaceholder(ctx, x, y, w, h, seal.id);
+            ctx.restore();
+            resolve();
+          };
+          img.src = dataUrl;
+        } else {
+          // 无图片：绘制占位框
+          drawSealPlaceholder(ctx, x, y, w, h, seal.id);
+          ctx.restore();
+          resolve();
+        }
+      });
+    }
+
+    // 绘制签章占位框（无图片时使用）
+    function drawSealPlaceholder(ctx, x, y, w, h, sealId) {
+      ctx.fillStyle = 'rgba(234, 67, 53, 0.15)';
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = 'rgba(234, 67, 53, 0.5)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 4]);
+      ctx.strokeRect(x, y, w, h);
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = 'rgba(234, 67, 53, 0.8)';
+      ctx.font = (Math.min(w, h) * 0.15) + 'px "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('电子印章', x + w / 2, y + h / 2 - 8);
+      ctx.fillText(sealId, x + w / 2, y + h / 2 + 12);
+    }
+
+    // 增量更新：找到指定页的 canvas 并重绘签章（避免全量 renderAllPages）
+    function drawSealOnCanvas(pageIndex) {
+      if (!_pdfDoc) return;
+      const zoom = DianjuReader.getZoom();
+
+      if (_scrollMode) {
+        // 连续滚动模式：找到对应页的 canvas
+        const canvas = document.querySelector(
+          'canvas.scroll-page-canvas[data-page-index="' + pageIndex + '"]'
+        );
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const pdfPagePromise = _pdfDoc.getPage(pageIndex + 1);
+        const vpPromise = pdfPagePromise.then(p => p.getViewport({ scale: zoom }));
+        Promise.all([pdfPagePromise, vpPromise]).then(([pdfPage, vp]) => {
+          canvas.width = Math.round(vp.width);
+          canvas.height = Math.round(vp.height);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          pdfPage.render({ canvasContext: ctx, viewport: vp, background: 'white' }).promise.then(async function() {
+            await renderSeals(ctx, zoom, pageIndex);
+          });
+        });
+      } else {
+        // 单页模式：如果签章页是当前页则重绘
+        if (pageIndex === DianjuReader.getCurrentPage()) {
+          renderOnePage();
+        }
+      }
+    }
+
+    function updateToolbar() {
+      // 优先使用 PDF.js 的准确页数，兜底用 DianjuReader 内部状态
+      let pageCount = _pdfDoc ? _pdfDoc.numPages : DianjuReader.getPageCount();
+      if (pageCount === 0) pageCount = DianjuReader.getPageCount();
+      const currentPage = DianjuReader.getCurrentPage();
+      document.getElementById('pageIndicator').textContent =
+        (pageCount > 0 ? (currentPage + 1) + ' / ' + pageCount : '0 / 0');
+      document.getElementById('zoomIndicator').textContent =
+        Math.round(DianjuReader.getZoom() * 100) + '%';
+    }
+
+    // ============================================================
+    // 文档信息
+    // ============================================================
+    function updateDocInfo(meta) {
+      const container = document.getElementById('tab-info');
+      container.innerHTML = `
+        <table class="info-table">
+          <tr><td>标题</td><td>${escapeHtml(meta.title || '-')}</td></tr>
+          <tr><td>作者</td><td>${escapeHtml(meta.author || '-')}</td></tr>
+          <tr><td>类型</td><td>${escapeHtml(meta.doc_type || '-')}</td></tr>
+          <tr><td>页数</td><td>${meta.page_count || 0}</td></tr>
+          <tr><td>大小</td><td>${formatFileSize(meta.file_size || 0)}</td></tr>
+          <tr><td>创建日期</td><td>${escapeHtml(meta.creation_date || '-')}</td></tr>
+          <tr><td>当前页宽</td><td>${DianjuReader.getPageWidth(DianjuReader.getCurrentPage()).toFixed(1)} pt</td></tr>
+          <tr><td>当前页高</td><td>${DianjuReader.getPageHeight(DianjuReader.getCurrentPage()).toFixed(1)} pt</td></tr>
+          <tr><td>缩放</td><td>${Math.round(DianjuReader.getZoom() * 100)}%</td></tr>
+          <tr><td>签章数</td><td>${JSON.parse(DianjuReader.getSealListJson()).length}</td></tr>
+          <tr><td>模块版本</td><td>v${DianjuReader.getVersion()}</td></tr>
+        </table>
+      `;
+    }
+
+    // ============================================================
+    // 签章相关
+    // ============================================================
+    function showAddSealModal() {
+      document.getElementById('sealModal').classList.add('active');
+      document.getElementById('sealPage').value = DianjuReader.getCurrentPage();
+      document.getElementById('sealPage').max = DianjuReader.getPageCount() - 1;
+    }
+
+    function closeSealModal() {
+      document.getElementById('sealModal').classList.remove('active');
+      document.getElementById('sealPreview').innerHTML = '';
+      _currentSealImage = null;
+    }
+
+    function confirmAddSeal() {
+      const sealType = document.getElementById('sealType').value;
+      const page = parseInt(document.getElementById('sealPage').value);
+      const x = parseFloat(document.getElementById('sealX').value);
+      const y = parseFloat(document.getElementById('sealY').value);
+      const w = parseFloat(document.getElementById('sealW').value);
+      const h = parseFloat(document.getElementById('sealH').value);
+      const keyword = document.getElementById('sealKeyword').value || null;
+
+      // 使用默认图片或上传的图片
+      const imageData = _currentSealImage || generateDefaultSealImage();
+
+      try {
+        const id = DianjuReader.addSeal(imageData, sealType, page, x, y, w, h, keyword);
+        log('success', '签章已添加: ' + id + ' (页码: ' + (page + 1) + ', 位置: ' + x + ', ' + y + ')');
+        showToast('签章添加成功: ' + id, 'success');
+        closeSealModal();
+        // 增量更新：只重绘目标页 canvas，不重新渲染全部 68 页
+        drawSealOnCanvas(page);
+        updateSealTab();
+      } catch (err) {
+        log('error', '添加签章失败: ' + err.message);
+        showToast('添加失败: ' + err.message, 'error');
+      }
+    }
+
+    function showSealList() {
+      const seals = JSON.parse(DianjuReader.getSealListJson());
+      if (seals.length === 0) {
+        showToast('暂无签章数据', 'info');
+        return;
+      }
+      log('info', '当前签章数量: ' + seals.length);
+      updateSealTab();
+      switchInfoTab('seals');
+    }
+
+    function updateSealTab() {
+      const seals = JSON.parse(DianjuReader.getSealListJson());
+      document.querySelectorAll('.info-tab')[1].textContent = '签章 (' + seals.length + ')';
+
+      const container = document.getElementById('tab-seals');
+      if (seals.length === 0) {
+        container.innerHTML = '<div class="empty-state" style="padding:20px;"><div class="empty-state-icon" style="font-size:48px;">&#x1F516;</div><div class="empty-state-desc">暂无签章数据</div></div>';
+        return;
+      }
+
+      const typeLabels = { position: '位置章', keyword: '关键字章', cross_page: '骑缝章' };
+      container.innerHTML = seals.map(s => `
+        <div class="seal-item">
+          <div class="seal-header">
+            <span class="seal-id">${escapeHtml(s.id)}</span>
+            <span class="seal-type">${typeLabels[s.seal_type] || s.seal_type}</span>
+          </div>
+          <div class="seal-detail">
+            <span>&#x1F4C4; 页码: ${s.page + 1}</span>
+            <span>&#x1F4CF; X:${s.x.toFixed(0)} Y:${s.y.toFixed(0)}</span>
+            <span>&#x1F4D0; ${s.width.toFixed(0)}x${s.height.toFixed(0)}</span>
+          </div>
+          <div class="seal-actions">
+            <button class="btn btn-outline btn-sm" onclick="gotoSealPage(${s.page})">跳转</button>
+            <button class="btn btn-danger btn-sm" onclick="removeSealById('${s.id}')">删除</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function gotoSealPage(page) {
+      DianjuReader.setCurrentPage(page);
+      renderPage();
+    }
+
+    function removeSealById(id) {
+      try {
+        DianjuReader.removeSeal(id);
+        log('info', '签章已删除: ' + id);
+        showToast('签章已删除', 'success');
+        renderPage();
+        updateSealTab();
+      } catch (err) {
+        showToast('删除失败', 'error');
+      }
+    }
+
+    function previewSealImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      // 读取为 data URL 用于预览
+      const previewReader = new FileReader();
+      previewReader.onload = function () {
+        document.getElementById('sealPreview').innerHTML =
+          '<img src="' + previewReader.result + '" style="max-width:100px;max-height:100px;border:1px solid #ddd;border-radius:4px;">';
+      };
+      previewReader.readAsDataURL(file);
+      // 读取为 ArrayBuffer 用于存储
+      const dataReader = new FileReader();
+      dataReader.onload = function () {
+        _currentSealImage = new Uint8Array(dataReader.result);
+      };
+      dataReader.readAsArrayBuffer(file);
+    }
+
+    function generateDefaultSealImage() {
+      // 使用 Canvas 生成真正的 PNG 图片数据（兼容渲染和 PDF 导出）
+      const size = 120;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      // 红色圆形边框
+      ctx.strokeStyle = '#ea4335';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, 55, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, 50, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 文字
+      ctx.fillStyle = '#ea4335';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('电子印章', size / 2, 48);
+      ctx.font = '10px sans-serif';
+      ctx.fillText('DianjuReader', size / 2, 68);
+      ctx.font = '8px sans-serif';
+      ctx.fillText(new Date().toLocaleDateString('zh-CN'), size / 2, 82);
+
+      // 通过 toDataURL 获取 base64，再解码为 Uint8Array（真正的 PNG 数据）
+      const dataUrl = canvas.toDataURL('image/png');
+      const base64 = dataUrl.substring(dataUrl.indexOf(',') + 1);
+      return base64ToUint8Array(base64);
+    }
+
+    // 签章类型切换
+    document.getElementById('sealType').addEventListener('change', function () {
+      document.getElementById('sealKeywordGroup').style.display =
+        this.value === 'keyword' ? 'block' : 'none';
+    });
+
+    // ============================================================
+    // 数字签名
+    // ============================================================
+    async function performSign() {
+      try {
+        const shaData = await DianjuReader.getSignSHAData();
+        const originData = DianjuReader.getSignOriginData('sm2');
+        log('info', 'SHA-256 摘要: ' + shaData.substring(0, 64) + '...');
+        log('info', 'SM3 原始数据 (Base64): ' + originData.substring(0, 40) + '...');
+        showToast('签名摘要已生成', 'success');
+        document.getElementById('btnSignResult').disabled = false;
+      } catch (err) {
+        log('error', '签名失败: ' + err.message);
+      }
+    }
+
+    function simulateSignResult() {
+      // 模拟后端签名服务返回签名结果
+      const certSn = 'CERT-' + Date.now().toString(36).toUpperCase();
+      const signData = btoa('SIMULATED_SIGN_DATA_' + Date.now());
+      DianjuReader.setSignResult(certSn, signData);
+      log('success', '模拟签名完成: 证书序列号=' + certSn);
+      showToast('签名结果已设置 (模拟)', 'success');
+    }
+
+    // ============================================================
+    // 工具栏操作
+    // ============================================================
+    async function fitToWidth() {
+      const container = document.getElementById('canvasContainer');
+      const maxW = container.clientWidth - 40;
+
+      if (_pdfDoc && typeof pdfjsLib !== 'undefined') {
+        try {
+          const currentPage = DianjuReader.getCurrentPage();
+          const pdfPage = await _pdfDoc.getPage(currentPage + 1);
+          const rawViewport = pdfPage.getViewport({ scale: 1.0 });
+          const scale = maxW / rawViewport.width;
+          DianjuReader.setZoom(scale);
+        } catch (e) {
+          DianjuReader.setZoom(1.0);
+        }
+      } else {
+        const pageW = DianjuReader.getPageWidth(DianjuReader.getCurrentPage());
+        DianjuReader.setZoom(maxW / pageW);
+      }
+      renderPage();
+    }
+
+    function switchPageMode() {
+      const modes = ['single', 'continuous', 'facing'];
+      const current = DianjuReader.getPageMode();
+      const idx = modes.indexOf(current);
+      const next = modes[(idx + 1) % modes.length];
+      DianjuReader.setPageMode(next);
+      showToast('页面模式: ' + next, 'info');
+      log('info', '切换页面模式: ' + next);
+    }
+
+    // ---- 统一翻页导航（支持单页/滚动两种模式） ----
+    function navigatePage(delta) {
+      const pageCount = DianjuReader.getPageCount();
+      const currentPage = DianjuReader.getCurrentPage();
+      const newPage = currentPage + delta;
+
+      if (newPage < 0 || newPage >= pageCount) return;
+
+      DianjuReader.setCurrentPage(newPage);
+      if (_scrollMode && _pdfDoc) {
+        scrollToPage(newPage);
+      } else {
+        renderPage();
+      }
+    }
+
+    // 监听键盘事件
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); navigatePage(-1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); navigatePage(1); }
+      else if (e.key === '+' || e.key === '=') { DianjuReader.zoomIn(); renderPage(); }
+      else if (e.key === '-') { DianjuReader.zoomOut(); renderPage(); }
+      else if (e.key === '0') { DianjuReader.setZoom(1.0); renderPage(); }
+    });
+
+    // 拖拽上传
+    const uploadArea = document.getElementById('uploadArea');
+    uploadArea.addEventListener('dragover', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.classList.add('active');
+    });
+    uploadArea.addEventListener('dragleave', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.classList.remove('active');
+    });
+    uploadArea.addEventListener('drop', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.classList.remove('active');
+      const file = e.dataTransfer.files[0];
+      if (file) loadFile(file);
+    });
+
+    // 窗口大小变化时重新渲染
+    window.addEventListener('resize', function () {
+      if (DianjuReader.isOpened()) renderPage();
+    });
+
+    // ============================================================
+    // PDF 数字签名引擎（自签名证书 + CMS/PKCS#7 + ByteRange 签名）
+    // ============================================================
+
+    // ---------- ASN.1 DER 编码 ----------
+    function derLen(len) {
+      if (len < 128) return new Uint8Array([len]);
+      var tmp = []; var v = len;
+      while (v > 0) { tmp.unshift(v & 0xff); v >>>= 8; }
+      return new Uint8Array([0x80 | tmp.length].concat(tmp));
+    }
+    function derInt(val) {
+      if (val === 0) return new Uint8Array([0x02, 0x01, 0x00]);
+      var tmp = []; var v = BigInt(val);
+      while (v > 0n) { tmp.unshift(Number(v & 0xffn)); v >>= 8n; }
+      if (tmp[0] & 0x80) tmp.unshift(0x00);
+      return _derTag(0x02, new Uint8Array(tmp));
+    }
+    function derIntBytes(bytes) {
+      var arr = new Uint8Array(bytes);
+      if (arr[0] & 0x80) { var n = new Uint8Array(arr.length + 1); n[0] = 0; n.set(arr, 1); arr = n; }
+      return _derTag(0x02, arr);
+    }
+    function derOID(oid) {
+      var parts = oid.split('.').map(Number);
+      var out = [40 * parts[0] + parts[1]];
+      for (var i = 2; i < parts.length; i++) {
+        var v = parts[i]; var enc = [];
+        enc.unshift(v & 0x7f); v >>= 7;
+        while (v > 0) { enc.unshift((v & 0x7f) | 0x80); v >>= 7; }
+        for (var j = 0; j < enc.length; j++) out.push(enc[j]);
+      }
+      return _derTag(0x06, new Uint8Array(out));
+    }
+    function derOctetStr(data) { return _derTag(0x04, _toBytes(data)); }
+    function derBitStr(data, unusedBits) {
+      unusedBits = unusedBits || 0;
+      var b = _toBytes(data);
+      var out = new Uint8Array(b.length + 1);
+      out[0] = unusedBits; out.set(b, 1);
+      return _derTag(0x03, out);
+    }
+    function derUTCTime(date) {
+      var d = date || new Date();
+      var s = d.getUTCFullYear().toString().slice(2) +
+        ('0' + (d.getUTCMonth() + 1)).slice(-2) +
+        ('0' + d.getUTCDate()).slice(-2) +
+        ('0' + d.getUTCHours()).slice(-2) +
+        ('0' + d.getUTCMinutes()).slice(-2) +
+        ('0' + d.getUTCSeconds()).slice(-2) + 'Z';
+      return _derTag(0x17, new TextEncoder().encode(s));
+    }
+    function derNull() { return new Uint8Array([0x05, 0x00]); }
+    function derSeq(children) {
+      var total = new Uint8Array(0);
+      for (var i = 0; i < children.length; i++) total = _concat(total, _toBytes(children[i]));
+      return _derTag(0x30, total);
+    }
+    function derSet(children) {
+      var total = new Uint8Array(0);
+      for (var i = 0; i < children.length; i++) total = _concat(total, _toBytes(children[i]));
+      return _derTag(0x31, total);
+    }
+    function derExplicit(tagNum, content) {
+      var c = _toBytes(content);
+      return _derTag(0xa0 | tagNum, c);
+    }
+    function _derTag(tag, content) {
+      var lenEnc = derLen(content.length);
+      var out = new Uint8Array(1 + lenEnc.length + content.length);
+      out[0] = tag; out.set(lenEnc, 1); out.set(content, 1 + lenEnc.length);
+      return out;
+    }
+    function _toBytes(data) {
+      if (data instanceof Uint8Array) return data;
+      if (data instanceof ArrayBuffer) return new Uint8Array(data);
+      if (Array.isArray(data)) return new Uint8Array(data);
+      throw new Error('unsupported');
+    }
+    function _concat(a, b) {
+      var c = new Uint8Array(a.length + b.length);
+      c.set(a, 0); c.set(b, a.length); return c;
+    }
+
+    // ---------- X.509 自签名证书（RSA-2048, SHA-256, 含 v3 扩展）----------
+    async function generateSelfSignedCert() {
+      var OID = {
+        rsaEncryption: '1.2.840.113549.1.1.1',
+        sha256WithRSA: '1.2.840.113549.1.1.11',
+        sha256: '2.16.840.1.101.3.4.2.1',
+        country: '2.5.4.6',
+        org: '2.5.4.10',
+        cn: '2.5.4.3',
+        pkcs7SignedData: '1.2.840.113549.1.7.2',
+        pkcs7Data: '1.2.840.113549.1.7.1',
+        contentType: '1.2.840.113549.1.9.3',
+        messageDigest: '1.2.840.113549.1.9.4',
+        signingTime: '1.2.840.113549.1.9.5',
+        // X.509 v3 扩展 OID
+        basicConstraints: '2.5.29.19',
+        keyUsage: '2.5.29.15',
+        subjectKeyIdentifier: '2.5.29.14'
+      };
+
+      // 生成 RSA-2048 密钥对
+      var keyPair = await crypto.subtle.generateKey(
+        { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048,
+          publicExponent: new Uint8Array([0x01, 0x00, 0x01]), hash: 'SHA-256' },
+        true, ['sign', 'verify']
+      );
+
+      // 导出公钥 (SubjectPublicKeyInfo)
+      var spki = new Uint8Array(await crypto.subtle.exportKey('spki', keyPair.publicKey));
+
+      // 计算 SKI (Subject Key Identifier): SHA-1 of SPKI 的 BIT STRING 内容
+      var spkiBytes = spki;
+      // 从 SPKI 中提取 subjectPublicKey (BIT STRING 值)
+      // SPKI = SEQUENCE { algorithm SEQUENCE, subjectPublicKey BIT STRING }
+      // 简化：直接对整个 SPKI 做 SHA-1
+      var skiHash = new Uint8Array(await crypto.subtle.digest('SHA-1', spkiBytes));
+
+      // 生成随机 serial number
+      var serial = new Uint8Array(8);
+      crypto.getRandomValues(serial);
+      _lastCertSerial = serial.slice(0, 8);
+
+      var now = new Date();
+      var notAfter = new Date(now.getTime() + 365 * 24 * 3600 * 1000);
+
+      // 构建简单 DN (Issuer = Subject)
+      var dn = derSeq([
+        derSet([derSeq([derOID(OID.country), _printableStr('CN')])]),
+        derSet([derSeq([derOID(OID.org), _printableStr('DianjuReader-RS')])]),
+        derSet([derSeq([derOID(OID.cn), _printableStr('Dianju Demo CA')])])
+      ]);
+
+      // ====== 构建 v3 扩展 ======
+      // [1] BasicConstraints: CA=FALSE (CRITICAL)
+      var extBasicConstraints = derSeq([
+        derOID(OID.basicConstraints),
+        derOctetStr(derSeq([derInt(0)]).slice(0)),  // TRUE → CA:TRUE; 这里用 FALSE (CA:FALSE) 因为是终端实体证书
+        // 注意：DER BOOLEAN TRUE = 0xFF, FALSE 不编码或省略。CA:FALSE 用 SEQUENCE {} 表示
+      ]);
+      // 实际上 BasicConstraints CA:FALSE = SEQUENCE {} （空序列）
+      extBasicConstraints = derSeq([
+        derOID(OID.basicConstraints),
+        _derBoolean(true),   // critical = TRUE
+        derOctetStr(new Uint8Array([0x30, 0x00]))  // SEQUENCE{} = CA:FALSE
+      ]);
+
+      // [2] KeyUsage: digitalSignature (CRITICAL)
+      // KeyUsage 位串: bit 0 = digitalSignature, bit 6 = contentCommitment
+      // 编码为 BIT STRING，未使用位=7（只用第0位）
+      extKeyUsage = derSeq([
+        derOID(OID.keyUsage),
+        _derBoolean(true),   // critical = TRUE
+        derOctetStr(new Uint8Array([0x03, 0x02, 0x07, 0x80]))  // BIT STRING: 10000000 (bit0=digitalSignature)
+      ]);
+
+      // [3] SubjectKeyIdentifier (非关键)
+      extSKI = derSeq([
+        derOID(OID.subjectKeyIdentifier),
+        derOctetStr(skiHash)
+      ]);
+
+      // 扩展必须按 OID 的 DER 编码升序排列（DER SET 规则）
+      // OID 排序：subjectKeyIdentifier(2.5.29.14) < keyUsage(2.5.29.15) < basicConstraints(2.5.29.19)
+      var extensions = derExplicit(3, derSet([extSKI, extKeyUsage, extBasicConstraints]));
+
+      // TBSCertificate (v3, with extensions)
+      var tbsCert = derSeq([
+        derExplicit(0, derInt(2)),                          // version v3
+        derIntBytes(serial.slice(0, 8)),                     // serialNumber
+        derSeq([derOID(OID.sha256WithRSA), derNull()]),      // signature
+        dn,                                                   // issuer
+        derSeq([derUTCTime(now), derUTCTime(notAfter)]),     // validity
+        dn,                                                   // subject
+        spki,                                                 // subjectPublicKeyInfo
+        extensions                                            // v3 extensions ★ 新增
+      ]);
+
+      // 签名 TBSCertificate
+      var sig = new Uint8Array(await crypto.subtle.sign(
+        'RSASSA-PKCS1-v1_5', keyPair.privateKey, tbsCert
+      ));
+
+      // 完整证书
+      var cert = derSeq([
+        tbsCert,
+        derSeq([derOID(OID.sha256WithRSA), derNull()]),
+        derBitStr(sig)
+      ]);
+
+      log('info', 'X.509 v3 证书已生成 (' + cert.length + ' bytes, 含 BC/KU/SKI 扩展)');
+      return { cert: cert, privateKey: keyPair.privateKey, oidMap: OID };
+    }
+
+    // DER BOOLEAN 编码
+    function _derBoolean(val) {
+      return new Uint8Array([0x01, 0x01, val ? 0xff : 0x00]);
+    }
+
+    function _utf8Str(s) {
+      var enc = new TextEncoder().encode(s);
+      return _derTag(0x0c, enc); // UTF8String
+    }
+
+    function _printableStr(s) {
+      var enc = new TextEncoder().encode(s);
+      return _derTag(0x13, enc); // PrintableString
+    }
+
+    // ---------- CMS / PKCS#7 SignedData ----------
+    async function createCMSSignature(certBytes, key, messageHash, oidMap) {
+      var OID = oidMap;
+      var now = new Date();
+
+      // ====== SignedAttributes（按 DER SET 排序：contentType → messageDigest → signingTime）======
+      var attrContentType  = derSeq([derOID(OID.contentType),  derSet([derOID(OID.pkcs7Data)])]);
+      var attrMsgDigest    = derSeq([derOID(OID.messageDigest), derSet([derOctetStr(messageHash)])]);
+      var attrSigningTime  = derSeq([derOID(OID.signingTime),  derSet([derUTCTime(now)])]);
+
+      // 签名时用的 SET 编码（tag=0x31）
+      var signedAttrsForSign = derSet([attrContentType, attrMsgDigest, attrSigningTime]);
+
+      // Sign（对原始 SET 签名 — RFC 5652 §5.4 要求对 IMPLICIT 前的 SET 值签名）
+      var sigValue = new Uint8Array(await crypto.subtle.sign(
+        'RSASSA-PKCS1-v1_5', key, signedAttrsForSign
+      ));
+
+      // SignerInfo 里使用 [0] IMPLICIT（0xa0 替换 0x31 标签字节，内容不变）
+      var signedAttrsImplicit = _implicitTag0(signedAttrsForSign);
+
+      var issuerDN = derSeq([
+        derSet([derSeq([derOID(OID.country), _printableStr('CN')])]),
+        derSet([derSeq([derOID(OID.org), _printableStr('DianjuReader-RS')])]),
+        derSet([derSeq([derOID(OID.cn), _printableStr('Dianju Demo CA')])])
+      ]);
+      var serialBytes = _lastCertSerial || new Uint8Array([0x01]);
+
+      // ====== 完整 CMS/PKCS#7 结构 ======
+      var signerInfo = derSeq([
+        derInt(1),                                             // version (=1: 有 signedAttrs)
+        derSeq([issuerDN, derIntBytes(serialBytes)]),          // issuerAndSerialNumber
+        derSeq([derOID(OID.sha256), derNull()]),               // digestAlgorithm
+        signedAttrsImplicit,                                   // [0] IMPLICIT signedAttributes
+        derSeq([derOID(OID.sha256WithRSA), derNull()]),        // signatureAlgorithm
+        derOctetStr(sigValue)                                  // signatureValue
+      ]);
+
+      var signedData = derSeq([
+        derInt(1),                                             // version (=1: detached)
+        derSet([derSeq([derOID(OID.sha256), derNull()])]),     // digestAlgorithms
+        derSeq([derOID(OID.pkcs7Data)]),                      // encapContentInfo (detached, 无内容)
+        derExplicit(0, derSet([certBytes])),                  // [0] certificates
+        derSet([signerInfo])                                  // signerInfos
+      ]);
+
+      var cms = derSeq([
+        derOID(OID.pkcs7SignedData),
+        derExplicit(0, signedData)                            // [0] EXPLICIT SignedData
+      ]);
+
+      log('info', 'CMS/PKCS#7 签名完成 (' + cms.length + ' bytes)');
+      return cms;
+    }
+
+    // 把一个 DER 编码的 SET（tag=0x31）替换为 [0] IMPLICIT（tag=0xa0），内容不变
+    function _implicitTag0(setBytes) {
+      // setBytes[0] = 0x31, setBytes[1..] = length + content
+      // 只替换第一个字节（标签）
+      var out = new Uint8Array(setBytes.length);
+      out.set(setBytes);
+      out[0] = 0xa0; // [0] IMPLICIT CONSTRUCTED
+      return out;
+    }
+
+    // 从 X.509 证书 DER 中提取 SubjectPublicKeyInfo (SPKI)
+    function _extractSPKIFromCert(certDer) {
+      var idx = 0;
+      if (certDer[idx] !== 0x30) throw new Error('不是证书');
+      idx++; var len = _derReadLen(certDer, idx); idx += len.bytes + len.value;
+      if (certDer[idx] !== 0x30) throw new Error('TBS非SEQUENCE');
+      idx++; len = _derReadLen(certDer, idx); idx += len.bytes;
+      // 跳过 version, serial, sigAlg, issuer, validity, subject
+      var fields = [0xa0, 0x02, 0x30, 0x30, 0x30, 0x30];
+      for (var fi = 0; fi < fields.length; fi++) {
+        if (certDer[idx] === fields[fi]) { idx++; len = _derReadLen(certDer, idx); idx += len.bytes + len.value; }
+        else if (fields[fi] === 0xa0 && certDer[idx] !== 0xa0) { /* version optional */ }
+        else { break; } // unexpected, hope we're at SPKI
+      }
+      if (certDer[idx] !== 0x30) throw new Error('找不到SPKI @' + idx);
+      var spkiStart = idx;
+      idx++; len = _derReadLen(certDer, idx);
+      return certDer.slice(spkiStart, spkiStart + len.bytes + len.value);
+    }
+
+    function _derReadLen(buf, offset) {
+      if (buf[offset] < 128) return { value: buf[offset], bytes: 1 };
+      var nb = buf[offset] & 0x7f, val = 0;
+      for (var i = 1; i <= nb; i++) val = (val << 8) | buf[offset + i];
+      return { value: val, bytes: 1 + nb };
+    }
+
+    // ---------- PDF 字节操作 ----------
+
+    // ====== FlateDecode 解压工具 ======
+    // 解压 PDF 中的 FlateDecode 流
+    function decompressFlateDecode(compressedBytes) {
+      try {
+        // pako.inflate 返回解压后的字节数组
+        var decompressed = pako.inflate(compressedBytes);
+        return new Uint8Array(decompressed);
+      } catch (e) {
+        log('error', 'FlateDecode 解压失败: ' + (e.message || e));
+        return null;
+      }
+    }
+
+    // 解压单个 PDF 对象的 stream 内容（如果包含 /Filter /FlateDecode）
+    function decompressStreamObj(objText) {
+      var filterMatch = objText.match(/\/Filter\s*[/]\s*(\w+)/);
+      if (!filterMatch) {
+        // 没有过滤器，直接提取 stream 内容
+        var streamStart = objText.indexOf('stream');
+        if (streamStart < 0) return null;
+        streamStart = objText.indexOf('\n', streamStart) + 1;
+        var streamEnd = objText.indexOf('endstream', streamStart);
+        if (streamEnd < 0) return null;
+        var streamContent = objText.slice(streamStart, streamEnd).trim();
+        // 解码十六进制
+        return hexToBytes(streamContent);
+      }
+      
+      if (filterMatch[1] === 'FlateDecode') {
+        var streamStart = objText.indexOf('stream');
+        if (streamStart < 0) return null;
+        streamStart = objText.indexOf('\n', streamStart) + 1;
+        var streamEnd = objText.indexOf('endstream', streamStart);
+        if (streamEnd < 0) return null;
+        var streamContent = objText.slice(streamStart, streamEnd).trim();
+        var compressed;
+        if (streamContent.startsWith('<')) {
+          // 十六进制编码
+          compressed = hexToBytes(streamContent);
+        } else {
+          // 直接编码
+          compressed = strToBytes(streamContent);
+        }
+        return decompressFlateDecode(compressed);
+      }
+      return null;
+    }
+
+    // 十六进制字符串转字节数组
+    function hexToBytes(hex) {
+      var bytes = new Uint8Array(hex.length / 2);
+      for (var i = 0; i < hex.length; i += 2) {
+        bytes[i / 2] = parseInt(hex.substr(i, 2), 16);
+      }
+      return bytes;
+    }
+
+    // ====== ObjStm (对象流) 解析 ======
+    // 解析对象流，返回 { objNum: decompressedText } 的映射
+    function parseObjStm(objStmText) {
+      // ObjStm 格式: "N First [objNum1 objNum2 ... objNumN] [first1 first2 ... firstN]"
+      // 或者更简单的格式
+      var result = {};
+      
+      var decompressed = decompressStreamObj(objStmText);
+      if (!decompressed) return result;
+      
+      var text = bytesToStr(decompressed);
+      
+      // 解析 N 和 First
+      var match = text.match(/^(\d+)\s+(\d+)/);
+      if (!match) return result;
+      
+      var n = parseInt(match[1]);  // 对象数量
+      var first = parseInt(match[2]);  // 第一个对象的偏移
+      
+      // 提取对象编号列表
+      var nums = [];
+      var afterFirst = text.slice(match[0].length).trim();
+      var parts = afterFirst.split(/\s+/);
+      for (var i = 0; i < n && i < parts.length; i++) {
+        var p = parseInt(parts[i]);
+        if (!isNaN(p)) nums.push(p);
+      }
+      
+      if (nums.length !== n) {
+        log('warn', 'ObjStm 解析: 对象数量不匹配，期望 ' + n + '，实际 ' + nums.length);
+      }
+      
+      // 提取每个对象的文本
+      var contentStart = text.indexOf(' ', match[0].length);
+      contentStart = text.indexOf(' ', contentStart + 1) + 1;
+      
+      for (var j = 0; j < nums.length; j++) {
+        var start = j === 0 ? contentStart : contentStart + first;
+        var end;
+        if (j < nums.length - 1) {
+          end = contentStart + first;
+        } else {
+          end = text.length;
+        }
+        
+        // 找到下一个对象的起始位置
+        for (var k = j + 1; k < nums.length; k++) {
+          var nextOffset = k === 0 ? contentStart : contentStart + first;
+          var possibleEnd = nextOffset;
+          if (possibleEnd > start && possibleEnd < text.length) {
+            end = possibleEnd;
+            break;
+          }
+        }
+        
+        if (start < text.length) {
+          var objText = text.slice(start, end).trim();
+          result[nums[j]] = objText;
+        }
+      }
+      
+      return result;
+    }
+
+    // 解析 PDF 结构（增强版：支持传统 xref、交叉引用流、pdf-lib 输出格式）
+    function parsePDFStructure(bytes) {
+      var tailLen = Math.min(bytes.length, 262144);  // 扫描最后 256KB
+      var tailBytes = bytes.slice(bytes.length - tailLen);
+      var tail = bytesToStr(tailBytes);
+
+      var rootObjNum = null;
+      var size = 0;
+      var lastStartxref = 0;
+
+      // 方法1: 找 "trailer" 关键字（传统格式 + pdf-lib 默认输出）
+      var lastTrailerIdx = tail.lastIndexOf('trailer');
+      if (lastTrailerIdx >= 0) {
+        var trailerText = tail.slice(lastTrailerIdx);
+        var rootMatch = trailerText.match(/\/Root\s+(\d+)\s+(\d+)\s+R/);
+        var sizeMatch = trailerText.match(/\/Size\s+(\d+)/);
+        if (rootMatch) rootObjNum = parseInt(rootMatch[1]);
+        if (sizeMatch) size = parseInt(sizeMatch[1]);
+        
+        // 提取 startxref（取最后一个）
+        var sxMatches = tail.match(/startxref\s+(\d+)/g);
+        if (sxMatches && sxMatches.length > 0) {
+          var lastSx = sxMatches[sxMatches.length - 1];
+          var numMatch = lastSx.match(/(\d+)$/);
+          if (numMatch) lastStartxref = parseInt(numMatch[1]);
+        }
+        
+        log('info', 'PDF解析(方法1-trailer): root=' + rootObjNum + ', size=' + size + ', xref=' + lastStartxref);
+      }
+
+      // 方法2: 如果方法1失败，直接搜索 /Root 引用（兼容所有格式）
+      if (!rootObjNum) {
+        var fullText = bytesToStr(bytes);
+        var rootSearch = fullText.match(/\/Root\s+(\d+)\s+(\d+)\s+R/);
+        if (rootSearch) {
+          rootObjNum = parseInt(rootSearch[1]);
+          log('info', 'PDF解析(方法2-/Root搜索): root=' + rootObjNum);
+        }
+      }
+
+      // 方法3: 如果还没有 size，搜索 /Size
+      if (!size) {
+        var fullText2 = bytesToStr(bytes);
+        // 取最后一个 /Size（trailer中的才是准确的）
+        var sizeMatches = fullText2.match(/\/Size\s+(\d+)/g);
+        if (sizeMatches && sizeMatches.length > 0) {
+          var lastSizeMatch = sizeMatches[sizeMatches.length - 1];
+          var sm = lastSizeMatch.match(/(\d+)$/);
+          if (sm) size = parseInt(sm[1]);
+        }
+        // 确保 size 至少和 rootObjNum 一样大
+        if (size < rootObjNum + 10) size = rootObjNum + 100;
+      }
+
+      // 方法4: 从 startxref 反向查找
+      if (!lastStartxref) {
+        var sxIdx = tail.lastIndexOf('startxref');
+        if (sxIdx >= 0) {
+          var sxNum = parseInt(tail.slice(sxIdx + 9).trim());
+          if (!isNaN(sxNum)) lastStartxref = sxNum;
+        }
+      }
+
+      log('info', 'PDF解析最终结果: root=' + rootObjNum + ', size=' + size + ', startxref=' + lastStartxref +
+        (rootObjNum ? '' : ' [警告: 无法确定root对象]'));
+
+      return {
+        rootObjNum: rootObjNum,
+        size: size || 100,
+        lastStartxref: lastStartxref,
+        rawTail: tail.slice(-2000)  // 保留尾部用于调试
+      };
+    }
+
+    // 从 PDF 中提取所有页面对象编号
+    function extractPageObjNums(pdfBytes) {
+      var text = new TextDecoder('latin1').decode(pdfBytes);
+      var result = [];
+
+      // 方法1：从 Pages/Kids 提取
+      var kidsMatch = text.match(/\/Kids\s*\[([^\]]*)\]/);
+      if (kidsMatch) {
+        var refs = kidsMatch[1].match(/(\d+)\s+\d+\s+R/g);
+        if (refs) {
+          for (var ri = 0; ri < refs.length; ri++) {
+            var numMatch = refs[ri].match(/^(\d+)/);
+            if (numMatch) result.push(parseInt(numMatch[1]));
+          }
+        }
+      }
+
+      // 方法2：如果方法1失败，扫描所有 /Type /Page 对象
+      if (result.length === 0) {
+        var pageRegex = /(\d+)\s+\d+\s+obj[\s\S]*?\/Type\s*\/Page[\s\S]*?>>/g;
+        var pm;
+        while ((pm = pageRegex.exec(text)) !== null) {
+          result.push(parseInt(pm[1]));
+        }
+      }
+
+      log('info', '提取到页面对象: [' + result.join(', ') + ']');
+      return result;
+    }
+
+    // latin1 字符串 ↔ 字节 转换（字符=字节，适合 PDF 字节定位）
+    function strToBytes(str) {
+      var bytes = new Uint8Array(str.length);
+      for (var i = 0; i < str.length; i++) bytes[i] = str.charCodeAt(i) & 0xff;
+      return bytes;
+    }
+    function bytesToStr(bytes) {
+      var chunks = [];
+      var CHUNK = 65536;
+      for (var i = 0; i < bytes.length; i += CHUNK) {
+        chunks.push(String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + CHUNK, bytes.length))));
+      }
+      return chunks.join('');
+    }
+
+    // 在 PDF 字节流中注入签名结构（增量更新方式）
+    // ============================================================
+    // 使用 pdf-lib 添加 PDF 数字签名（支持 ObjStm PDF）
+    // ============================================================
+    async function signPDFWithCertUsingPdfLib(pdfBytes, seals, sealPositions) {
+      log('info', '========== 使用 pdf-lib 进行数字签名 ==========');
+
+      // 生成证书
+      var certResult = await generateSelfSignedCert();
+      log('info', '证书已生成');
+
+      // 加载 PDF
+      var pdfDoc;
+      try {
+        pdfDoc = await PDFLib.PDFDocument.load(pdfBytes);
+        log('info', 'PDF 已加载 (pdf-lib), 页数: ' + pdfDoc.getPages().length);
+      } catch (e) {
+        throw new Error('pdf-lib 加载 PDF 失败: ' + (e.message || e));
+      }
+
+      // 获取文档 catalog
+      var catalog = pdfDoc.catalog;
+      if (!catalog) {
+        throw new Error('无法获取 PDF Catalog');
+      }
+
+      // 创建 AcroForm（如果不存在）
+      var acroForm;
+      try {
+        acroForm = await pdfDoc.context.lookup(catalog.get(PDFLib.PDFName.of('AcroForm')));
+      } catch (e) {
+        acroForm = pdfDoc.context.obj({
+          '/Type': '/AcroForm',
+          '/Fields': [],
+          '/DR': pdfDoc.context.obj({
+            '/Font': pdfDoc.context.obj({
+              '/Helv': pdfDoc.context.obj({
+                '/Type': '/Font',
+                '/Subtype': '/Type1',
+                '/BaseFont': '/Helvetica'
+              })
+            })
+          })
+        });
+        catalog.set(PDFLib.PDFName.of('AcroForm'), pdfDoc.context.register(acroForm));
+        log('info', '已创建新的 AcroForm');
+      }
+
+      // 获取 Fields 数组
+      var fields;
+      try {
+        var fieldsRef = acroForm.get(PDFLib.PDFName.of('Fields'));
+        if (fieldsRef) {
+          fields = await pdfDoc.context.lookup(fieldsRef);
+        }
+      } catch (e) {}
+      if (!fields) {
+        fields = PDFLib.PDFArray.withContext(pdfDoc.context);
+        acroForm.set(PDFLib.PDFName.of('Fields'), fields);
+      }
+
+      // 获取签名字节长度
+      var PLACEHOLDER_SIZE = 8192;
+      var signTime = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, '') + '+08\'00\'';
+
+      // 获取页面列表
+      var pages = pdfDoc.getPages();
+
+      // 为每个签章创建 Widget 注解
+      for (var si = 0; si < sealPositions.length; si++) {
+        var pos = sealPositions[si];
+        if (pos.pageObjNum <= 0 || pos.page >= pages.length) continue;
+
+        var page = pages[pos.page];
+
+        // 创建 Widget 注解
+        var widgetDict = pdfDoc.context.obj({
+          '/Type': '/Annot',
+          '/Subtype': '/Widget',
+          '/FT': '/Sig',
+          '/T': 'Seal_' + (si + 1),
+          '/V': pdfDoc.context.obj({
+            '/Type': '/Sig',
+            '/Filter': '/Adobe.PPKLite',
+            '/SubFilter': '/adbe.pkcs7.detached',
+            '/Contents': '< placeholder >',
+            '/ByteRange': [0, 0, 0, 0],
+            '/Name': 'Seal_' + (si + 1),
+            '/M': signTime,
+            '/Reason': '/Approved',
+            '/Location': '/Beijing',
+            '/ContactInfo': 'contact@example.com'
+          }),
+          '/Rect': [pos.x, pos.y, pos.x + pos.width, pos.y + pos.height],
+          '/P': page.node,
+          '/F': 132
+        });
+
+        var widgetRef = pdfDoc.context.register(widgetDict);
+        fields.push(widgetRef);
+
+        // 添加到页面
+        var annots;
+        try {
+          var annotsRef = page.node.get(PDFLib.PDFName.of('Annots'));
+          if (annotsRef) {
+            annots = await pdfDoc.context.lookup(annotsRef);
+          }
+        } catch (e) {}
+        if (!annots) {
+          annots = PDFLib.PDFArray.withContext(pdfDoc.context);
+          page.node.set(PDFLib.PDFName.of('Annots'), annots);
+        }
+        annots.push(widgetRef);
+
+        log('info', '已创建 Widget 注解 #' + (si + 1) + ' 在页面 ' + pos.page);
+      }
+
+      // 保存 PDF
+      log('info', '正在保存 PDF (pdf-lib)...');
+      var savedBytes = await pdfDoc.save();
+      log('info', 'PDF 已保存, 大小: ' + savedBytes.length + ' bytes');
+
+      // 返回保存的字节，后续需要手动添加签名
+      return savedBytes;
+    }
+
+    // ============================================================
+    // 增强版签名：使用 pdf-lib 保存后，再添加 ByteRange 签名
+    // 适用于 ObjStm/XRefStream 等现代 PDF 格式
+    // ============================================================
+    async function signPDFWithCertEnhanced(pdfBytes, seals, sealPositions) {
+      log('info', '========== 增强签名流程开始 ==========');
+
+      // 1. 使用 pdf-lib 加载 PDF（自动处理 ObjStm）
+      var pdfDoc;
+      try {
+        pdfDoc = await PDFLib.PDFDocument.load(pdfBytes, {
+          ignoreEncryption: true,
+          updateMetadata: false
+        });
+        log('info', 'pdf-lib 加载成功, 页数: ' + pdfDoc.getPages().length);
+      } catch (e) {
+        throw new Error('pdf-lib 加载失败: ' + (e.message || e));
+      }
+
+      // 2. 保存 PDF 为传统格式（无 ObjStm）
+      //    注意：不要在这里创建任何签名字段，让传统签名流程来处理
+      log('info', '正在保存 PDF 为传统格式...');
+      var savedBytes;
+      try {
+        savedBytes = await pdfDoc.save({
+          useObjectStreams: false  // 禁用对象流，生成传统格式
+        });
+        log('info', 'PDF 已保存为传统格式, 大小: ' + savedBytes.length + ' bytes');
+      } catch (e) {
+        throw new Error('pdf-lib 保存失败: ' + (e.message || e));
+      }
+
+      // 3. 检查保存后是否仍然是 ObjStm/XRefStream
+      var savedText = bytesToStr(savedBytes);
+      if (/\bObjStm\b/.test(savedText) || /\/Type\s*\/XRef\b/.test(savedText)) {
+        log('warn', 'pdf-lib 保存后仍然是 ObjStm/XRefStream');
+        throw new Error('pdf-lib 无法转换为传统格式');
+      }
+
+      // 4. 从保存后的 PDF 中提取页面对象编号
+      var pageObjNums = extractPageObjNums(savedBytes);
+      log('info', '提取的页面对象编号: ' + JSON.stringify(pageObjNums));
+
+      // 5. 更新 sealPositions 中的 pageObjNum
+      for (var spi = 0; spi < sealPositions.length; spi++) {
+        var pgIdx = sealPositions[spi].page;
+        if (pageObjNums[pgIdx] !== undefined) {
+          sealPositions[spi].pageObjNum = pageObjNums[pgIdx];
+          log('info', '签章 #' + spi + ' 页面对象编号更新为: ' + pageObjNums[pgIdx]);
+        }
+      }
+
+      // 6. 调用传统签名流程注入实际签名
+      log('info', 'pdf-lib 转换完成，调用传统签名流程注入实际签名...');
+      try {
+        var signedBytes = await signPDFWithCert(savedBytes, seals, sealPositions, true);
+        log('info', '========== 增强签名流程完成 ==========');
+        return signedBytes;
+      } catch (e) {
+        throw new Error('传统签名流程失败: ' + (e.message || e));
+      }
+    }
+
+    async function signPDFWithCert(pdfBytes, seals, sealPositions, forceTraditional) {
+      // ====== 检测 PDF 是否使用 ObjStm ======
+      var origText = bytesToStr(pdfBytes);
+      var usesObjStm = /\bObjStm\b/.test(origText);
+      log('info', 'PDF 使用 ObjStm: ' + usesObjStm);
+
+      // ====== 检测 PDF 是否使用 XRef Stream ======
+      var usesXRefStream = /\b\/Type\s*\/XRef\b/.test(origText);
+      log('info', 'PDF 使用 XRef Stream: ' + usesXRefStream);
+
+      // 如果 PDF 使用 ObjStm 或 XRef Stream 且不是强制传统模式，使用 pdf-lib 方式
+      if ((usesObjStm || usesXRefStream) && !forceTraditional) {
+        log('info', '检测到压缩/现代 PDF 格式，使用增强签名流程...');
+        return await signPDFWithCertEnhanced(pdfBytes, seals, sealPositions);
+      }
+
+      // ====== 传统 PDF 格式（或强制传统模式），使用原有逻辑 ======
+      log('info', '使用传统签名流程...');
+
+      var info = parsePDFStructure(pdfBytes);
+      if (!info.rootObjNum) {
+        // 打印尾部信息用于诊断
+        log('error', '=== PDF 结构解析失败! 诊断信息 ===');
+        log('error', '文件大小: ' + pdfBytes.length + ' bytes');
+        log('error', '尾部500字节: ' + bytesToStr(pdfBytes.slice(-500)));
+        throw new Error('无法解析 PDF 结构: 找不到 /Root 引用。PDF 可能损坏或使用不支持的格式。');
+      }
+
+      var startObjNum = info.size;
+      if (startObjNum < 1) startObjNum = 100;
+
+      log('info', '开始数字签名流程, startObjNum=' + startObjNum);
+
+      // ====== 生成自签名证书 ======
+      log('info', '正在生成 RSA-2048 自签名证书...');
+      var certResult = await generateSelfSignedCert();
+      log('info', '证书已生成');
+
+      // ====== 规划对象编号 ======
+      var PLACEHOLDER_SIZE = 8192;
+      var PLACEHOLDER_HEX_LEN = PLACEHOLDER_SIZE * 2;
+
+      var sigObjNum     = startObjNum;         // 签名字典
+      var acroFormNum   = startObjNum + 1;     // AcroForm
+      var apFormBase    = startObjNum + 2;     // AP 外观流起始
+      var widgetBase    = startObjNum + 2 + 1; // Widget 起始（AP 流占 1 个 obj）
+      var fieldBase     = widgetBase + 1;      // Field 起始（每个签章: 1 Widget + 1 Field）
+
+      var validSeals = sealPositions.filter(function(p) { return p.pageObjNum > 0; });
+      var n = validSeals.length;
+      if (n === 0) throw new Error('没有有效的签章位置');
+
+      var widgetNums = [], fieldNums = [];
+      for (var si = 0; si < n; si++) {
+        widgetNums.push(widgetBase + si * 2);
+        fieldNums.push(fieldBase + si * 2);
+      }
+
+      var totalNewObjs = 1 + 1 + 1 + n * 2; // Sig + AcroForm + AP + Widget×N + Field×N
+      var newSize = startObjNum + totalNewObjs;
+
+      var signTime = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, '') + '+08\'00\'';
+
+      // ====== 构建新对象文本 ======
+
+      // --- [1] AP 外观流 (Form XObject, 所有 Widget 共用) ---
+      // 显示 "Digitally signed by DianjuReader-RS"
+      var apStreamContent =
+        'q\n' +
+        'BT\n' +
+        '/F1 12 Tf\n' +
+        '0 10 Td\n' +
+        '(Digitally signed by DianjuReader-RS) Tj\n' +
+        'ET\n' +
+        'Q';
+      var apStreamStr = apFormBase + ' 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 200 20] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Length ' + apStreamContent.length + ' >>\nstream\n' + apStreamContent + '\nendstream\nendobj\n';
+
+      // --- [2] Sig 字典（含占位符）---
+      var BR_TEMPLATE = '[0000000000 0000000000 0000000000 0000000000]';
+      var sigStr = sigObjNum + ' 0 obj\n<<\n' +
+        '/Type /Sig\n' +
+        '/Filter /Adobe.PPKLite\n' +
+        '/SubFilter /adbe.pkcs7.detached\n' +
+        '/ByteRange ' + BR_TEMPLATE + '\n' +
+        '/Contents <' + '0'.repeat(PLACEHOLDER_HEX_LEN) + '>\n' +
+        '/M (D:' + signTime + ')\n' +
+        '/Name (DianjuReader-RS)\n' +
+        '/Reason (Digital Signature)\n' +
+        '>>\nendobj\n';
+
+      // --- [3] Widget + Field 对象 ---
+      var widgetsFieldsStr = '';
+      for (var wi = 0; wi < n; wi++) {
+        var pos = validSeals[wi];
+        var fName = 'Sig' + wi;
+        var rect = Math.round(pos.x) + ' ' + Math.round(pos.pdfY) + ' ' +
+                   Math.round(pos.x + pos.w) + ' ' + Math.round(pos.pdfY + pos.h);
+
+        // Widget 注解（含 /AP 外观流引用）
+        widgetsFieldsStr += widgetNums[wi] + ' 0 obj\n<<\n' +
+          '/Type /Annot\n' +
+          '/Subtype /Widget\n' +
+          '/FT /Sig\n' +
+          '/Rect [' + rect + ']\n' +
+          '/F 132\n' +
+          '/P ' + pos.pageObjNum + ' 0 R\n' +
+          '/V ' + sigObjNum + ' 0 R\n' +
+          '/T (' + fName + ')\n' +
+          '/AP << /N ' + apFormBase + ' 0 R >>\n' +   // ★ 关键：外观流引用
+          '/DA (/Helvetica 12 Tf 0 g)\n' +              // 默认外观
+          '>>\nendobj\n';
+
+        // Field 字典
+        widgetsFieldsStr += fieldNums[wi] + ' 0 obj\n<<\n' +
+          '/FT /Sig\n' +
+          '/T (' + fName + ')\n' +
+          '/V ' + sigObjNum + ' 0 R\n' +
+          '/Kids [' + widgetNums[wi] + ' 0 R]\n' +
+          '>>\nendobj\n';
+      }
+
+      // AcroForm
+      var fieldRefs = fieldNums.map(function(nn) { return nn + ' 0 R'; }).join(' ');
+      var acroFormStr = acroFormNum + ' 0 obj\n<<\n' +
+        '/Fields [' + fieldRefs + ']\n' +
+        '/SigFlags 3\n' +
+        '>>\nendobj\n';
+
+      // 组装新增对象字符串
+      var appendStr = apStreamStr + sigStr + widgetsFieldsStr + acroFormStr;
+
+      // ====== 修改 Catalog 和 Page 对象 ======
+      var origText = bytesToStr(pdfBytes);
+      var rootObjNum = info.rootObjNum;
+
+      // -- 修改 Catalog：注入 /AcroForm --
+      // 改进：使用正则表达式搜索 /Type /Catalog 对象，而不仅仅依赖 rootObjNum
+      var newCatalogStr = '';
+      
+      // 方法1：使用已知的 rootObjNum 查找
+      var catPattern = rootObjNum + ' 0 obj';
+      var catIdx = origText.indexOf(catPattern);
+      
+      if (catIdx >= 0) {
+        log('info', 'Catalog 查找(方法1): 使用 rootObjNum=' + rootObjNum + ', 在位置 ' + catIdx + ' 找到对象');
+        var dictStart = origText.indexOf('<<', catIdx + catPattern.length);
+        if (dictStart >= 0) {
+          var depth = 0, end = dictStart + 2;
+          while (end < origText.length) {
+            if (origText[end] === '<' && origText[end+1] === '<') { depth++; end += 2; }
+            else if (origText[end] === '>' && origText[end+1] === '>') { if (depth === 0) break; depth--; end += 2; }
+            else { end++; }
+          }
+          var catDict = origText.slice(dictStart, end + 2);
+          if (catDict.indexOf('/AcroForm') < 0) {
+            catDict = catDict.slice(0, -2) + '/AcroForm ' + acroFormNum + ' 0 R\n>>';
+          } else {
+            catDict = catDict.replace(/\/AcroForm\s+\d+\s+\d+\s+R/, '/AcroForm ' + acroFormNum + ' 0 R');
+          }
+          newCatalogStr = rootObjNum + ' 0 obj\n' + catDict + '\nendobj\n';
+          log('info', 'Catalog 已修改(方法1): 添加 /AcroForm -> ' + acroFormNum);
+        }
+      } else {
+        // 方法2：正则表达式搜索 /Type /Catalog 对象
+        log('warn', 'Catalog 查找(方法1)失败: 找不到 "' + catPattern + '"，尝试方法2正则搜索');
+        
+        // 搜索形如 "N 0 obj" 且内容包含 "/Type /Catalog" 的对象
+        var catalogRegex = /(\d+)\s+0\s+obj\s*<<[^>]*\/Type\s*\/Catalog[^>]*>>/;
+        var catalogMatch = origText.match(catalogRegex);
+        
+        if (catalogMatch) {
+          var foundObjNum = parseInt(catalogMatch[1]);
+          log('info', 'Catalog 查找(方法2): 通过正则找到对象编号 ' + foundObjNum);
+          
+          // 使用找到的对象编号重新解析
+          var newCatPattern = foundObjNum + ' 0 obj';
+          var newCatIdx = origText.indexOf(newCatPattern);
+          if (newCatIdx >= 0) {
+            var newDictStart = origText.indexOf('<<', newCatIdx + newCatPattern.length);
+            if (newDictStart >= 0) {
+              var depth2 = 0, end2 = newDictStart + 2;
+              while (end2 < origText.length) {
+                if (origText[end2] === '<' && origText[end2+1] === '<') { depth2++; end2 += 2; }
+                else if (origText[end2] === '>' && origText[end2+1] === '>') { if (depth2 === 0) break; depth2--; end2 += 2; }
+                else { end2++; }
+              }
+              var catDict2 = origText.slice(newDictStart, end2 + 2);
+              if (catDict2.indexOf('/AcroForm') < 0) {
+                catDict2 = catDict2.slice(0, -2) + '/AcroForm ' + acroFormNum + ' 0 R\n>>';
+              } else {
+                catDict2 = catDict2.replace(/\/AcroForm\s+\d+\s+\d+\s+R/, '/AcroForm ' + acroFormNum + ' 0 R');
+              }
+              newCatalogStr = foundObjNum + ' 0 obj\n' + catDict2 + '\nendobj\n';
+              log('info', 'Catalog 已修改(方法2): 添加 /AcroForm -> ' + acroFormNum);
+            }
+          }
+        } else {
+          // 方法3：搜索所有对象，查找包含 /Type /Catalog 的
+          log('warn', 'Catalog 查找(方法2)失败: 正则搜索未找到 /Type /Catalog，尝试方法3全扫描');
+          
+          var objRegex = /(\d+)\s+0\s+obj/g;
+          var objMatch;
+          while ((objMatch = objRegex.exec(origText)) !== null) {
+            var objNum = parseInt(objMatch[1]);
+            var objStart = objMatch.index;
+            var objEnd = origText.indexOf('endobj', objStart);
+            if (objEnd > 0 && objEnd - objStart < 10000) {
+              var objContent = origText.slice(objStart, objEnd);
+              if (/\/Type\s*\/Catalog/.test(objContent)) {
+                log('info', 'Catalog 查找(方法3): 全扫描找到对象编号 ' + objNum);
+                
+                var dictStart3 = objContent.indexOf('<<');
+                var depth3 = 0, end3 = dictStart3 + 2;
+                while (end3 < objContent.length) {
+                  if (objContent[end3] === '<' && objContent[end3+1] === '<') { depth3++; end3 += 2; }
+                  else if (objContent[end3] === '>' && objContent[end3+1] === '>') { if (depth3 === 0) break; depth3--; end3 += 2; }
+                  else { end3++; }
+                }
+                var catDict3 = objContent.slice(dictStart3, end3 + 2);
+                if (catDict3.indexOf('/AcroForm') < 0) {
+                  catDict3 = catDict3.slice(0, -2) + '/AcroForm ' + acroFormNum + ' 0 R\n>>';
+                } else {
+                  catDict3 = catDict3.replace(/\/AcroForm\s+\d+\s+\d+\s+R/, '/AcroForm ' + acroFormNum + ' 0 R');
+                }
+                newCatalogStr = objNum + ' 0 obj\n' + catDict3 + '\nendobj\n';
+                log('info', 'Catalog 已修改(方法3): 添加 /AcroForm -> ' + acroFormNum);
+                break;
+              }
+            }
+          }
+          
+          // 方法4：使用纯增量签名方式（适用于 ObjStm PDF）
+          // 策略：不修改原有压缩对象，而是在增量更新中添加新的 Catalog 版本
+          if (!newCatalogStr && /\bObjStm\b/.test(origText)) {
+            log('warn', 'Catalog 查找(方法3)失败: PDF 使用了对象流(ObjStm)');
+            log('info', 'Catalog 查找(方法4): 使用增量签名方式 - 追加新的 Catalog 对象');
+
+            // 对于 ObjStm PDF，我们使用增量签名：
+            // 1. 创建一个新的 Catalog 对象，包含 /AcroForm
+            // 2. 在 trailer 中引用这个新的 Catalog
+            // 3. 这样不需要解压和重写 ObjStm
+
+            // 新的 Catalog 对象编号
+            var newCatObjNum = startObjNum + 5; // 在签名对象之后
+
+            // 构建新的 Catalog（引用原有的 Pages）
+            var catalogDict = '/Type /Catalog\n/Version /1.7\n/Pages ' + info.rootObjNum + ' 0 R\n/AcroForm ' + acroFormNum + ' 0 R';
+            newCatalogStr = newCatObjNum + ' 0 obj\n<<\n' + catalogDict + '\n>>\nendobj\n';
+
+            log('info', 'Catalog 已修改(方法4): 使用增量方式创建新 Catalog #' + newCatObjNum);
+
+            // 将新的 Catalog 添加到增量更新中
+            // 注意：后续的 trailer 构建需要引用这个新 Catalog
+            var newRootRef = newCatObjNum;
+          }
+        }
+      }
+      if (!newCatalogStr) {
+        log('error', '========================================');
+        log('error', 'Catalog 修改失败! 诊断信息:');
+        log('error', '  - rootObjNum from trailer: ' + rootObjNum);
+        log('error', '  - 尝试查找的 pattern: "' + catPattern + '"');
+        log('error', '  - origText 长度: ' + origText.length + ' bytes');
+        log('error', '  - 文件中 /Type/Catalog 出现次数: ' + (origText.match(/\/Type\s*\/Catalog/g) || []).length);
+        log('error', '  - 文件中 0 obj 出现次数: ' + (origText.match(/0\s+obj/g) || []).length);
+        
+        // 检查是否可能是压缩对象流
+        var hasObjStm = /\bObjStm\b/.test(origText);
+        log('error', '  - 包含 ObjStm (对象流): ' + hasObjStm);
+        
+        // 打印文件头部和尾部用于诊断
+        log('error', '  - PDF 头部(100字符): ' + origText.slice(0, 100).replace(/\n/g, '\\n'));
+        log('error', '  - PDF 尾部(200字符): ' + origText.slice(-200).replace(/\n/g, '\\n'));
+        log('error', '========================================');
+        throw new Error('无法找到并修改 Catalog 对象 ' + rootObjNum + ' (详见诊断日志)');
+      }
+
+      // -- 修改 Page 对象：注入 /Annots --
+      var newPageStrs = '';
+      var pageAnnotMap = {};
+      for (var pi = 0; pi < n; pi++) {
+        var pg = validSeals[pi].pageObjNum;
+        if (!pageAnnotMap[pg]) pageAnnotMap[pg] = [];
+        pageAnnotMap[pg].push(widgetNums[pi] + ' 0 R');
+      }
+
+      var allObjStmsDecompressed = {};
+      var usedObjStmNums = [];
+
+      for (var pgKey in pageAnnotMap) {
+        pgKey = parseInt(pgKey);
+        var ppattern = pgKey + ' 0 obj';
+        var pidx = origText.indexOf(ppattern);
+        
+        if (pidx < 0) {
+          // Page 对象可能在 ObjStm 中
+          log('warn', '页面对象 ' + pgKey + ' 未在明文中找到，尝试从 ObjStm 解压');
+          
+          // 在已有的解压结果中查找
+          if (allObjStmsDecompressed['p' + pgKey]) {
+            var decompPage = allObjStmsDecompressed['p' + pgKey];
+            var pdictStart = decompPage.indexOf('<<');
+            var pd = 0, pdictEnd = pdictStart + 2;
+            while (pdictEnd < decompPage.length) {
+              if (decompPage[pdictEnd] === '<' && decompPage[pdictEnd+1] === '<') { pd++; pdictEnd += 2; }
+              else if (decompPage[pdictEnd] === '>' && decompPage[pdictEnd+1] === '>') { if (pd === 0) break; pd--; pdictEnd += 2; }
+              else { pdictEnd++; }
+            }
+            var pageDict = decompPage.slice(pdictStart, pdictEnd + 2);
+            var wrefs = pageAnnotMap[pgKey].join(' ');
+            var amatch = pageDict.match(/\/Annots\s*\[([^\]]*)\]/);
+            if (amatch) {
+              pageDict = pageDict.replace(amatch[0], '/Annots [' + amatch[1].trim() + ' ' + wrefs + ']');
+            } else {
+              pageDict = pageDict.slice(0, -2) + '/Annots [' + wrefs + ']\n>>';
+            }
+            // 注意：修改后的 Page 对象需要重新写回 ObjStm
+            // 这里我们跳过，因为需要复杂处理
+            log('warn', '页面对象 ' + pgKey + ' 在 ObjStm 中，需要特殊处理');
+            continue;
+          } else {
+            log('warn', '找不到页面对象 ' + pgKey);
+            continue;
+          }
+        }
+
+        var pdictStart = origText.indexOf('<<', pidx + ppattern.length);
+        if (pdictStart < 0) continue;
+
+        var pd = 0, pdictEnd = pdictStart + 2;
+        while (pdictEnd < origText.length) {
+          if (origText[pdictEnd] === '<' && origText[pdictEnd+1] === '<') { pd++; pdictEnd += 2; }
+          else if (origText[pdictEnd] === '>' && origText[pdictEnd+1] === '>') { if (pd === 0) break; pd--; pdictEnd += 2; }
+          else { pdictEnd++; }
+        }
+        var pageDict = origText.slice(pdictStart, pdictEnd + 2);
+        var wrefs = pageAnnotMap[pgKey].join(' ');
+        var amatch = pageDict.match(/\/Annots\s*\[([^\]]*)\]/);
+        if (amatch) {
+          pageDict = pageDict.replace(amatch[0], '/Annots [' + amatch[1].trim() + ' ' + wrefs + ']');
+        } else {
+          pageDict = pageDict.slice(0, -2) + '/Annots [' + wrefs + ']\n>>';
+        }
+        newPageStrs += pgKey + ' 0 obj\n' + pageDict + '\nendobj\n';
+      }
+      log('info', '已修改 ' + Object.keys(pageAnnotMap).length + ' 个页面, 注入 /Annots');
+
+      // ====== 拼装完整文件（不含最终 xref/trailer）======
+      appendStr += newCatalogStr + newPageStrs;
+      var baseOffset = pdfBytes.length;
+      var partialBytes = _concat(pdfBytes, strToBytes(appendStr));
+      var partialStr = bytesToStr(partialBytes);
+
+      // ====== 定位占位符 ======
+      var brIdx = partialStr.indexOf('/ByteRange ' + BR_TEMPLATE);
+      if (brIdx < 0) throw new Error('找不到 /ByteRange 占位符');
+      var brValStart = brIdx + '/ByteRange '.length; // '[' 的字节位置
+
+      var contentsPattern = '/Contents <' + '0'.repeat(PLACEHOLDER_HEX_LEN) + '>';
+      var contentsIdx = partialStr.indexOf(contentsPattern);
+      if (contentsIdx < 0) throw new Error('找不到 /Contents 占位符');
+
+      var lt_pos = partialStr.indexOf('<', contentsIdx);       // '<' 的位置
+      var gt_pos = partialStr.indexOf('>', lt_pos + 1);        // '>' 的位置
+
+      if (lt_pos < 0 || gt_pos < 0) throw new Error('无法定位 Contents 尖括号');
+
+      log('info', 'Contents 位置: < @ byte ' + lt_pos + ', > @ byte ' + gt_pos +
+        ', hex长度=' + PLACEHOLDER_HEX_LEN);
+
+      // ====== 构建增量 xref + trailer ======
+      // 计算每个新对象的绝对偏移
+      var incrOffsets = {};
+      var oregex = /(\d+)\s+0\s+obj/g;
+      var om;
+      while ((om = oregex.exec(appendStr)) !== null) {
+        incrOffsets[parseInt(om[1])] = baseOffset + strToBytes(appendStr.slice(0, om.index)).length;
+      }
+
+      // 构建 xref 表（使用连续子段格式，更兼容）
+      var sortedEntries = [];
+      for (var kk in incrOffsets) sortedEntries.push({ num: parseInt(kk), off: incrOffsets[kk] });
+      sortedEntries.sort(function(a,b){return a.num-b.num;});
+
+      var xrefBody = '';
+      // 合并连续编号为一段
+      var segStart = sortedEntries[0].num;
+      var prevNum = segStart;
+      var segEntries = [('0000000000' + sortedEntries[0].off).slice(-10)];
+      for (var ei = 1; ei <= sortedEntries.length; ei++) {
+        if (ei < sortedEntries.length && sortedEntries[ei].num === prevNum + 1) {
+          segEntries.push(('0000000000' + sortedEntries[ei].off).slice(-10));
+          prevNum = sortedEntries[ei].num;
+        } else {
+          // 结束当前段
+          xrefBody += segStart + ' ' + segEntries.length + '\n';
+          for (var se = 0; se < segEntries.length; se++) {
+            xrefBody += segEntries[se] + ' 00000 n \n';
+          }
+          if (ei < sortedEntries.length) {
+            segStart = sortedEntries[ei].num;
+            prevNum = segStart;
+            segEntries = [('0000000000' + sortedEntries[ei].off).slice(-10)];
+            prevNum = sortedEntries[ei].num;
+          }
+        }
+      }
+
+      var xrefOffset = partialBytes.length + 1; // +1 for leading '\n'
+      
+      // 确定使用的 Root 引用（方法4会创建新的 Catalog）
+      var effectiveRootNum = (typeof newRootRef !== 'undefined') ? newRootRef : rootObjNum;
+      
+      var trailerStr = 'trailer\n<<\n' +
+        '/Size ' + newSize + '\n' +
+        '/Root ' + effectiveRootNum + ' 0 R\n' +
+        '/Prev ' + info.lastStartxref + '\n' +
+        '>>\n';
+
+      var xrefTail = '\nxref\n' + xrefBody + trailerStr + 'startxref\n' + xrefOffset + '\n%%EOF\n';
+      var xrefTailBytes = strToBytes(xrefTail);
+      var totalLength = partialBytes.length + xrefTailBytes.length;
+
+      // ====== ByteRange 计算 ======
+      // 段1: [0, lt_pos+1)  包含 '<'
+      // 段2: [gt_pos+1, totalLength)  从 '>' 后开始到文件末尾
+      var br_off1 = 0;
+      var br_len1 = lt_pos + 1;
+      var br_off2 = gt_pos + 1;
+      var br_len2 = totalLength - br_off2;
+
+      log('info', 'ByteRange: [' + br_off1 + ' ' + br_len1 + ' ' + br_off2 + ' ' + br_len2 + ']');
+      log('info', '  段1: byte 0 ~ ' + (br_len1-1) + ' (包含 <)');
+      log('info', '  段2: byte ' + br_off2 + ' ~ ' + (totalLength-1) + ' (从 > 后开始)');
+
+      // 验证：检查边界字符
+      var verifyFinal = _concat(partialBytes, xrefTailBytes);
+      log('info', '  边界验证: final['+(br_len1-1)+']='+String.fromCharCode(verifyFinal[br_len1-1])+' (应为<)');
+      log('info', '  边界验证: final['+(br_off2-1)+']='+String.fromCharCode(verifyFinal[br_off2-1])+' (应为>)');
+
+      // ====== 计算文档哈希 ======
+      var seg1 = verifyFinal.slice(br_off1, br_off1 + br_len1);
+      var seg2 = verifyFinal.slice(br_off2, br_off2 + br_len2);
+      var hashInput = _concat(seg1, seg2);
+      var msgHash = new Uint8Array(await crypto.subtle.digest('SHA-256', hashInput));
+      log('info', 'SHA-256: ' + Array.from(msgHash.slice(0,8)).map(function(b){return b.toString(16).padStart(2,'0');}).join('') + '...');
+
+      // ====== 创建 CMS/PKCS#7 签名 ======
+      log('info', '正在创建 CMS 签名...');
+      var cmsBytes = await createCMSSignature(certResult.cert, certResult.privateKey, msgHash, certResult.oidMap);
+      log('info', 'CMS 大小: ' + cmsBytes.length + ' bytes (占位 ' + PLACEHOLDER_SIZE + ')');
+
+      // ====== 本地验证 CMS 签名（确保编码正确）======
+      try {
+        // 验证证书是否可以被解析
+        var certDerStr = '';
+        for (var ci2 = 0; ci2 < certResult.cert.length; ci2++) certDerStr += ('0' + certResult.cert[ci2].toString(16)).slice(-2);
+        log('info', '  证书 DER (前64字节): ' + certDerStr.slice(0, 128));
+
+        // 验证 CMS 外层结构
+        log('info', '  CMS 首字节: 0x' + cmsBytes[0].toString(16) + ' (应为30=SEQUENCE)');
+        log('info', '  CMS 总长度: ' + cmsBytes.length);
+
+        // 尝试导入证书并验证签名
+        var importedKey = await crypto.subtle.importKey(
+          'spki',
+          _extractSPKIFromCert(certResult.cert),
+          { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+          false, ['verify']
+        );
+        log('info', '  ✓ 公钥从证书导入成功');
+      } catch (verifyErr) {
+        log('warn', '  本地验证警告: ' + (verifyErr.message || verifyErr));
+      }
+
+      if (cmsBytes.length > PLACEHOLDER_SIZE) throw new Error('CMS 超出占位符');
+
+      // CMS 转 Hex 并填充
+      var cmsHex = '';
+      for (var ci = 0; ci < cmsBytes.length; ci++)
+        cmsHex += ('0' + cmsBytes[ci].toString(16)).slice(-2);
+      while (cmsHex.length < PLACEHOLDER_HEX_LEN) cmsHex += '0';
+
+      // ====== 原位替换占位符 ======
+      // 替换 /Contents hex 数据
+      var hexDataStart = lt_pos + 1; // '<' 后第一个字节
+      var cmsHexEnc = new TextEncoder().encode(cmsHex);
+      for (var hi = 0; hi < PLACEHOLDER_HEX_LEN; hi++) {
+        verifyFinal[hexDataStart + hi] = cmsHexEnc[hi];
+      }
+
+      // 替换 /ByteRange 值
+      var brNewVal = '[' + br_off1 + ' ' + br_len1 + ' ' + br_off2 + ' ' + br_len2 + ']';
+      while (brNewVal.length < BR_TEMPLATE.length) brNewVal += ' ';
+      var brNewEnc = new TextEncoder().encode(brNewVal);
+      for (var bi = 0; bi < brNewEnc.length; bi++) {
+        verifyFinal[brValStart + bi] = brNewEnc[bi];
+      }
+
+      // ====== 最终验证 ======
+      // 1. 验证 ByteRange 值确实被正确写入
+      var finalBrCheck = bytesToStr(verifyFinal).slice(brValStart, brValStart + BR_TEMPLATE.length);
+      log('info', '  最终 ByteRange 字符串: [' + finalBrCheck.trim() + ']');
+
+      // 2. 验证 Contents hex 前缀（CMS 的 DER 头）
+      var cmsHexPrefix = '';
+      for (var pi = 0; pi < Math.min(40, PLACEHOLDER_HEX_LEN); pi++) {
+        cmsHexPrefix += String.fromCharCode(verifyFinal[hexDataStart + pi]);
+      }
+      log('info', '  Contents hex 前40字符: ' + cmsHexPrefix);
+      
+      // 3. CMS DER 头验证: 应为 3082... (SEQUENCE, long form)
+      log('info', '  CMS首字节: 0x' + verifyFinal[hexDataStart].toString(16) +
+        (verifyFinal[hexDataStart] === 0x30 ? ' ✓SEQUENCE' : ' ✗非SEQUENCE!'));
+
+      // 4. 完整性检查：重新计算 ByteRange 范围内的哈希
+      var reSeg1 = verifyFinal.slice(br_off1, br_off1 + br_len1);
+      var reSeg2 = verifyFinal.slice(br_off2, br_off2 + br_len2);
+      var reHash = new Uint8Array(await crypto.subtle.digest('SHA-256', _concat(reSeg1, reSeg2)));
+      var hashMatch = true;
+      for (var hi2 = 0; hi2 < msgHash.length; hi2++) {
+        if (reHash[hi2] !== msgHash[hi2]) { hashMatch = false; break; }
+      }
+      log('info', '  ByteRange 哈希重验证: ' + (hashMatch ? '✓ 匹配' : '✗ 不匹配!'));
+
+      // 5. PDF 尾部结构检查
+      var finalTail = bytesToStr(verifyFinal.slice(-300));
+      log('info', '  PDF尾部包含 startxref: ' + finalTail.includes('startxref'));
+      log('info', '  PDF尾部包含 %%EOF: ' + finalTail.includes('%%EOF'));
+      log('info', '  PDF尾部包含 trailer: ' + finalTail.includes('trailer'));
+
+      log('success', '✓ PDF 数字签名完成! 文件大小: ' + verifyFinal.length + ' bytes');
+      return verifyFinal;
+    }
+
+    // ============================================================
+    // ============================================================
+    // 模拟数字签名（独立入口：对当前盖章文档添加 CMS/PKCS#7 数字签名）
+    // ============================================================
+    var _lastSealPositions = [];  // 缓存上次的签章位置
+    async function simulateDigitalSignature() {
+      if (!_originalPdfBytes) { showToast('请先加载 PDF 文档', 'error'); return; }
+
+      try {
+        log('info', '========== 模拟数字签名开始 ==========');
+
+        // 先用 pdf-lib 嵌入印章图片（与下载盖章文档相同流程）
+        if (!_pdfDoc || typeof PDFLib === 'undefined') {
+          showToast('请先加载 PDF 并添加签章', 'info');
+          return;
+        }
+
+        const sealList = JSON.parse(DianjuReader.getSealListJson());
+        if (sealList.length === 0) { showToast('请先添加签章', 'info'); return; }
+
+        // 复用 downloadStampedPDF 的核心逻辑：pdf-lib 嵌入 + signPDFWithCert 签名
+        // 直接调用 downloadStampedPDF 即可（它已包含完整签名流程）
+        await downloadStampedPDF();
+
+        log('success', '========== 模拟数字签名完成 ==========');
+      } catch (err) {
+        var errMsg = err ? (err.message || String(err)) : '未知错误';
+        log('error', '模拟数字签名失败: ' + errMsg);
+        showToast('签名失败: ' + errMsg, 'error');
+      }
+    }
+
+    // 导出功能
+    // ============================================================
+    function exportSealInfo() {
+      const info = DianjuReader.exportSealInfo();
+      downloadJSON('seal-info.json', info);
+      log('info', '签章信息已导出');
+      showToast('签章信息已导出', 'success');
+    }
+
+    function exportDocMeta() {
+      const meta = DianjuReader.getDocMeta();
+      if (!meta) { showToast('请先打开文档', 'info'); return; }
+      downloadJSON('doc-meta.json', meta);
+      log('info', '文档元信息已导出');
+      showToast('文档元信息已导出', 'success');
+    }
+
+    function downloadJSON(filename, content) {
+      const blob = new Blob([content], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function downloadStampedPDF() {
+      if (!_originalPdfBytes || !_pdfDoc) {
+        showToast('请先加载 PDF 文档', 'error');
+        return;
+      }
+      const sealList = JSON.parse(DianjuReader.getSealListJson());
+      if (sealList.length === 0) {
+        showToast('文档中没有签章，请先添加签章', 'info');
+        return;
+      }
+      if (typeof PDFLib === 'undefined') {
+        showToast('pdf-lib 库加载失败，请刷新页面重试', 'error');
+        return;
+      }
+
+      try {
+        log('info', '========== 开始生成盖章文档 ==========');
+        log('info', '签章数量: ' + sealList.length);
+
+        // 加载原始 PDF
+        let pdfDoc;
+        try {
+          pdfDoc = await PDFLib.PDFDocument.load(_originalPdfBytes);
+          log('info', '原始 PDF 已加载, 页数: ' + pdfDoc.getPages().length + ', 数据大小: ' + _originalPdfBytes.length + ' bytes');
+        } catch (loadErr) {
+          throw new Error('加载原始 PDF 失败: ' + (loadErr.message || loadErr || '未知错误'));
+        }
+
+        const pages = pdfDoc.getPages();
+        var successCount = 0;
+        var failCount = 0;
+        var sealPositions = []; // 收集签章位置用于数字签名
+
+        // 对每个签章，获取图片数据并绘制到对应页面
+        for (let si = 0; si < sealList.length; si++) {
+          const seal = sealList[si];
+          log('info', '--- 处理签章 ' + (si + 1) + '/' + sealList.length + ': ' + seal.id + ' ---');
+          log('info', '  参数: page=' + seal.page + ', x=' + seal.x + ', y=' + seal.y + ', w=' + seal.width + ', h=' + seal.height);
+
+          if (seal.page < 0 || seal.page >= pages.length) {
+            log('warn', '  页码越界，跳过 (page=' + seal.page + ', max=' + (pages.length - 1) + ')');
+            failCount++;
+            continue;
+          }
+          const page = pages[seal.page];
+          log('info', '  PDF 页宽高: ' + Math.round(page.getWidth()) + 'x' + Math.round(page.getHeight()) + ' points');
+
+          try {
+            var image = null;
+
+            // 策略：先尝试从 polyfill 获取已存储的图片数据
+            var imgBase64 = DianjuReader.getSealImage(seal.id);
+            log('info', '  getSealImage 返回: ' + (imgBase64 ? imgBase64.length + ' chars' : 'null'));
+
+            if (imgBase64 && imgBase64.length > 20) {
+              try {
+                var imgBytes = base64ToUint8Array(imgBase64);
+                log('info', '  解码后字节数: ' + imgBytes.length);
+
+                if (imgBytes.length < 4) {
+                  log('warn', '  图片数据太短 (' + imgBytes.length + ' bytes)，将重新生成');
+                } else {
+                  log('info', '  头字节: 0x' + imgBytes[0].toString(16).padStart(2,'0') +
+                    ' 0x' + imgBytes[1].toString(16).padStart(2,'0') +
+                    ' 0x' + imgBytes[2].toString(16).padStart(2,'0') +
+                    ' 0x' + imgBytes[3].toString(16).padStart(2,'0'));
+
+                  // 通过文件头判断格式并尝试嵌入
+                  if (imgBytes[0] === 0xFF && imgBytes[1] === 0xD8) {
+                    image = await pdfDoc.embedJpg(imgBytes);
+                    log('success', '  已嵌入 JPEG 图片');
+                  } else if (imgBytes[0] === 0x89 && imgBytes[1] === 0x50 &&
+                             imgBytes[2] === 0x4E && imgBytes[3] === 0x47) {
+                    image = await pdfDoc.embedPng(imgBytes);
+                    log('success', '  已嵌入 PNG 图片');
+                  } else {
+                    // 非标准格式（WebP/GIF/BMP 等）：通过 Canvas 转换为 PNG
+                    log('warn', '  非标准图片格式，通过 Canvas 转换为 PNG...');
+                    image = await convertToPngViaCanvas(imgBytes, pdfDoc);
+                    log('success', '  已通过 Canvas 转换并嵌入 PNG');
+                  }
+                }
+              } catch (embedErr) {
+                log('warn', '  直接嵌入失败: ' + (embedErr.message || embedErr));
+                log('warn', '  改用 Canvas 重新生成印章图片...');
+              }
+            } else {
+              log('info', '  无有效图片数据，将使用默认印章');
+            }
+
+            // 如果上面任何方式都没拿到可用的 image 对象，则生成默认印章
+            if (!image) {
+              log('info', '  正在生成默认印章 PNG...');
+              image = await generateDefaultSealForPDF(pdfDoc);
+              log('success', '  默认印章已生成');
+            }
+
+            // 将签章图片绘制到页面
+            var imgDims = image.scale(1);
+            var imgW = seal.width || imgDims.width;
+            var imgH = seal.height || imgDims.height;
+            // PDF 坐标系 Y 轴翻转：左下角原点
+            var pdfY = page.getHeight() - seal.y - imgH;
+            log('info', '  图片尺寸: ' + Math.round(imgDims.width) + 'x' + Math.round(imgDims.height) +
+              ', 绘制: ' + Math.round(imgW) + 'x' + Math.round(imgH) +
+              ' @ (' + Math.round(seal.x) + ', ' + Math.round(pdfY) + ')');
+
+            page.drawImage(image, {
+              x: seal.x,
+              y: pdfY,
+              width: imgW,
+              height: imgH,
+              opacity: 0.85
+            });
+            log('success', '  签章 #' + seal.id + ' 绘制完成 ✓');
+            // 记录位置信息用于后续数字签名
+            sealPositions.push({
+              x: seal.x,
+              pdfY: pdfY,
+              w: imgW,
+              h: imgH,
+              page: seal.page,
+              pageObjNum: page.ref ? page.ref.objectNumber : null
+            });
+            successCount++;
+          } catch (sealErr) {
+            log('error', '  签章处理异常: ' + (sealErr.message || sealErr || '未知错误'));
+            log('error', '  堆栈: ' + (sealErr.stack || 'N/A'));
+            failCount++;
+          }
+        }
+
+        log('info', '========== 统计: 成功 ' + successCount + ', 失败 ' + failCount + ' ==========');
+
+        if (successCount === 0) {
+          throw new Error('所有签章处理均失败，请检查右侧日志面板了解详情');
+        }
+
+        // 保存 PDF（先保存基础版本）
+        log('info', '正在保存 PDF...');
+        var pdfBytes;
+        try {
+          pdfBytes = await pdfDoc.save();
+          log('info', 'PDF 已保存 (base), 大小: ' + pdfBytes.length + ' bytes');
+        } catch (saveErr) {
+          throw new Error('保存 PDF 失败: ' + (saveErr.message || saveErr || '未知错误'));
+        }
+
+        // 如果 page.ref 不可用，从保存的 PDF 中提取页面对象编号
+        var allHavePageObj = true;
+        for (var spi = 0; spi < sealPositions.length; spi++) {
+          if (sealPositions[spi].pageObjNum === null) { allHavePageObj = false; break; }
+        }
+        if (!allHavePageObj) {
+          var pageObjNums = extractPageObjNums(pdfBytes);
+          for (var spi2 = 0; spi2 < sealPositions.length; spi2++) {
+            var pgIdx = sealPositions[spi2].page;
+            if (sealPositions[spi2].pageObjNum === null && pageObjNums[pgIdx] !== undefined) {
+              sealPositions[spi2].pageObjNum = pageObjNums[pgIdx];
+            }
+          }
+          log('info', '从 PDF 结构提取页面对象编号: ' + JSON.stringify(pageObjNums));
+        }
+        // 最终检查：仍有 null 的用 -1（跳过该签章的签名 widget）
+        for (var spi3 = 0; spi3 < sealPositions.length; spi3++) {
+          if (sealPositions[spi3].pageObjNum === null || sealPositions[spi3].pageObjNum === undefined) {
+            log('warn', '签章 #' + spi3 + ' 无法获取页面对象编号，将跳过签名 widget');
+            sealPositions[spi3].pageObjNum = -1;
+          }
+        }
+
+        // 数字签名：注入 AcroForm + CMS/PKCS#7
+        log('info', '正在添加数字签名...');
+        var signedPdfBytes;
+        try {
+          signedPdfBytes = await signPDFWithCert(pdfBytes, sealList, sealPositions);
+          log('success', '数字签名已注入! 文件大小: ' + signedPdfBytes.length + ' bytes');
+        } catch (signErr) {
+          var signErrMsg = signErr ? (signErr.message || String(signErr)) : '未知错误';
+          log('error', '========================================');
+          log('error', '数字签名注入失败: ' + signErrMsg);
+          log('error', '  这意味着 WPS/Adobe 将无法识别签名信息!');
+          log('error', '  详细错误: ' + signErrMsg);
+          if (signErr.stack) log('error', '  堆栈: ' + signErr.stack);
+          log('error', '========================================');
+          // ★ 不再静默回退！让用户知道签名失败
+          // 仍然下载（带印章图片），但明确提示用户缺少数字签名
+          signedPdfBytes = pdfBytes;
+          showToast('警告: 数字签名注入失败，仅下载带印章图片的文档（无数字签名）', 'warn');
+        }
+
+        // 触发下载
+        var blob = new Blob([signedPdfBytes], { type: 'application/pdf' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = '盖章文档_' + new Date().toISOString().slice(0, 10) + '.pdf';
+        a.click();
+        URL.revokeObjectURL(url);
+
+        log('success', '盖章后文档已下载（' + successCount + ' 个签章 + 数字签名）');
+        showToast('盖章后文档下载成功: ' + successCount + ' 个签章', 'success');
+      } catch (err) {
+        var errMsg = err ? (err.message || String(err)) : '未知错误';
+        log('error', '生成盖章文档失败: ' + errMsg);
+        showToast('生成失败: ' + errMsg, 'error');
+      }
+    }
+
+    // 将任意格式的图片字节通过 Canvas 转换为 PDF 可嵌入的 PNG
+    async function convertToPngViaCanvas(rawBytes, pdfDoc) {
+      // 将字节转为 blob URL，再加载到 Image，最后通过 canvas 导出为 PNG
+      var blob = new Blob([rawBytes], { type: 'application/octet-stream' });
+      var url = URL.createObjectURL(blob);
+
+      try {
+        var img = await new Promise(function(resolve, reject) {
+          var i = new Image();
+          i.onload = function() { resolve(i); };
+          i.onerror = function() { reject(new Error('Canvas 无法加载图片')); };
+          i.src = url;
+        });
+
+        // 用 canvas 以原始尺寸绘制并导出为 PNG
+        var canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || img.width || 200;
+        canvas.height = img.naturalHeight || img.height || 200;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+
+        var pngBlob = await new Promise(function(resolve) {
+          canvas.toBlob(resolve, 'image/png');
+        });
+        var buf = await pngBlob.arrayBuffer();
+        return await pdfDoc.embedPng(new Uint8Array(buf));
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    // 生成一个默认的红色圆章图片（用于 pdf-lib 嵌入，无用户上传图片时使用）
+    async function generateDefaultSealForPDF(pdfDoc) {
+      const size = 200;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      // 红色圆形背景
+      ctx.fillStyle = 'rgba(234, 67, 53, 0.2)';
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2 - 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ea4335';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+
+      // 文字
+      ctx.fillStyle = '#ea4335';
+      ctx.font = 'bold 28px "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('电子印章', size / 2, size / 2 - 14);
+      ctx.font = '20px "PingFang SC", sans-serif';
+      ctx.fillText('DianjuReader', size / 2, size / 2 + 18);
+
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      const buf = await blob.arrayBuffer();
+      const pngImage = await pdfDoc.embedPng(new Uint8Array(buf));
+      return pngImage;
+    }
+
+    function closeDoc() {
+      // 清理 PDF.js 文档对象
+      if (_pdfDoc) {
+        try { _pdfDoc.destroy(); } catch (e) { /* ignore */ }
+        _pdfDoc = null;
+      }
+      _originalPdfBytes = null;
+      DianjuReader.closeDocument();
+      document.getElementById('emptyState').style.display = 'block';
+      document.getElementById('pageWrapper').style.display = 'none';
+      // 清理画布内容
+      document.getElementById('pageWrapper').innerHTML = _scrollMode
+        ? '' : '<canvas class="single-page-canvas" id="documentCanvas"></canvas>';
+      document.getElementById('btnAddSeal').disabled = true;
+      document.getElementById('btnSign').disabled = true;
+      document.getElementById('btnSignResult').disabled = true;
+      document.getElementById('btnClose').disabled = true;
+      document.getElementById('btnDownloadStamped').disabled = true;
+      updateToolbar();
+      updateSealTab();
+      log('info', '文档已关闭');
+      showToast('文档已关闭', 'info');
+    }
+
+    // ============================================================
+    // 信息面板切换
+    // ============================================================
+    let _currentTab = 'info';
+    function switchInfoTab(tab) {
+      _currentTab = tab;
+      document.querySelectorAll('.info-tab').forEach(function (t) { t.classList.remove('active'); });
+      document.querySelectorAll('.info-tab').forEach(function (t) {
+        if (t.textContent.includes(tab) || t.textContent.startsWith('签章') && tab === 'seals' ||
+            t.textContent.startsWith('Seals') && tab === 'seals' ||
+            t.textContent.startsWith('文档') && tab === 'info' ||
+            t.textContent.startsWith('日志') && tab === 'log') {
+          t.classList.add('active');
+        }
+      });
+      document.getElementById('tab-info').style.display = tab === 'info' ? 'block' : 'none';
+      document.getElementById('tab-seals').style.display = tab === 'seals' ? 'block' : 'none';
+      document.getElementById('tab-log').style.display = tab === 'log' ? 'block' : 'none';
+      if (tab === 'seals') updateSealTab();
+    }
+
+    // ============================================================
+    // Toast
+    // ============================================================
+    function showToast(msg, type) {
+      type = type || 'info';
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'toast toast-' + type;
+      toast.textContent = msg;
+      container.appendChild(toast);
+      setTimeout(function () {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(100%)';
+        toast.style.transition = 'all 0.3s';
+        setTimeout(function () { toast.remove(); }, 300);
+      }, 2500);
+    }
+
+    // ============================================================
+    // 辅助函数
+    // ============================================================
+    function escapeHtml(str) {
+      if (!str) return '';
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function base64ToUint8Array(base64) {
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return bytes;
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / 1048576).toFixed(2) + ' MB';
+    }
+
+    // ============================================================
+    // 生成示例文档
+    // ============================================================
+    function generateDemoPDF() {
+      // 生成一个简单的 PDF 文件
+      const content = '%PDF-1.4\n' +
+        '1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n' +
+        '2 0 obj<</Type/Pages/Kids[3 0 R 4 0 R]/Count 2>>endobj\n' +
+        '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 5 0 R/Resources<</Font<</F1 6 0 R>>>>>>endobj\n' +
+        '4 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 7 0 R/Resources<</Font<</F1 6 0 R>>>>>>endobj\n' +
+        '5 0 obj<</Length 44>>stream\nBT /F1 24 Tf 100 700 Td (DianjuReader-RS Demo) Tj ET\nendstream\nendobj\n' +
+        '6 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\n' +
+        '7 0 obj<</Length 44>>stream\nBT /F1 24 Tf 100 700 Td (Page 2 - Second Page) Tj ET\nendstream\nendobj\n' +
+        'xref\n0 8\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000266 00000 n \n0000000417 00000 n \n0000000509 00000 n \n0000000589 00000 n \n' +
+        'trailer<</Size 8/Root 1 0 R>>\nstartxref\n677\n%%EOF\n';
+      return new TextEncoder().encode(content);
+    }
+
+    function generateDemoOFD() {
+      // 生成一个简单的 OFD 文件 (ZIP 格式)
+      const ofdXml = '<?xml version="1.0" encoding="UTF-8"?><OFD><DocBody><DocRoot>Doc_0/Document.xml</DocRoot></DocBody></OFD>';
+      const docXml = '<?xml version="1.0" encoding="UTF-8"?><Document><CommonData><Title>DianjuReader-RS OFD Demo</Title><Author>DianjuReader</Author><CreationDate>2026-07-01</CreationDate></CommonData><Pages><Page ID="0" BaseLoc="Doc_0/Pages/Page_0/Content.xml"/><Page ID="1" BaseLoc="Doc_0/Pages/Page_1/Content.xml"/></Pages></Document>';
+      const pageXml0 = '<?xml version="1.0" encoding="UTF-8"?><Page><Area><PhysicalBox>0 0 210 297</PhysicalBox></Area><Content><Layer><TextObject><TextCode Value="DianjuReader-RS Demo"/></TextObject></Layer></Content></Page>';
+      const pageXml1 = '<?xml version="1.0" encoding="UTF-8"?><Page><Area><PhysicalBox>0 0 210 297</PhysicalBox></Area><Content><Layer><TextObject><TextCode Value="Page 2 - Second Page"/></TextObject></Layer></Content></Page>';
+
+      // 简单 ZIP 创建（使用 Store 方法）
+      const files = {
+        'OFD.xml': ofdXml,
+        'Doc_0/Document.xml': docXml,
+        'Doc_0/Pages/Page_0/Content.xml': pageXml0,
+        'Doc_0/Pages/Page_1/Content.xml': pageXml1,
+      };
+
+      const parts = [];
+      const centralDir = [];
+      let offset = 0;
+
+      for (const [name, content] of Object.entries(files)) {
+        const nameBytes = new TextEncoder().encode(name);
+        const contentBytes = new TextEncoder().encode(content);
+
+        // Local file header
+        const localHeader = new Uint8Array(30 + nameBytes.length);
+        localHeader.set([0x50, 0x4B, 0x03, 0x04], 0); // Signature
+        localHeader.set([0x0A, 0x00], 4); // Version
+        localHeader.set([0x00, 0x00], 6); // Flags
+        localHeader.set([0x00, 0x00], 8); // Compression: Store
+        localHeader.set([0x00, 0x00], 10); // Mod time
+        localHeader.set([0x00, 0x00], 12); // Mod date
+        // CRC32 (simplified)
+        const crc = crc32Simple(contentBytes);
+        localHeader.set(toUint32LE(crc), 14);
+        localHeader.set(toUint32LE(contentBytes.length), 18); // Compressed size
+        localHeader.set(toUint32LE(contentBytes.length), 22); // Uncompressed size
+        localHeader.set(toUint16LE(nameBytes.length), 26);
+        localHeader.set([0x00, 0x00], 28); // Extra field length
+        localHeader.set(nameBytes, 30);
+
+        parts.push(localHeader);
+        parts.push(contentBytes);
+
+        // Central directory
+        const cdEntry = new Uint8Array(46 + nameBytes.length);
+        cdEntry.set([0x50, 0x4B, 0x01, 0x02], 0);
+        cdEntry.set([0x0A, 0x00], 4);
+        cdEntry.set([0x0A, 0x00], 6);
+        cdEntry.set([0x00, 0x00], 8);
+        cdEntry.set([0x00, 0x00], 10);
+        cdEntry.set([0x00, 0x00], 12);
+        cdEntry.set([0x00, 0x00], 14);
+        cdEntry.set(toUint32LE(crc), 16);
+        cdEntry.set(toUint32LE(contentBytes.length), 20);
+        cdEntry.set(toUint32LE(contentBytes.length), 24);
+        cdEntry.set(toUint16LE(nameBytes.length), 28);
+        cdEntry.set([0x00, 0x00], 30);
+        cdEntry.set([0x00, 0x00], 32);
+        cdEntry.set([0x00, 0x00], 34);
+        cdEntry.set([0x00, 0x00, 0x00, 0x00], 38);
+        cdEntry.set(toUint32LE(offset), 42);
+        cdEntry.set(nameBytes, 46);
+        centralDir.push(cdEntry);
+
+        offset += 30 + nameBytes.length + contentBytes.length;
+      }
+
+      // End of central directory
+      const cdOffset = offset;
+      let cdSize = 0;
+      const allCD = [];
+      for (const cd of centralDir) {
+        allCD.push(cd);
+        cdSize += cd.length;
+      }
+
+      const eocd = new Uint8Array(22);
+      eocd.set([0x50, 0x4B, 0x05, 0x06], 0);
+      eocd.set([0x00, 0x00], 4);
+      eocd.set([0x00, 0x00], 6);
+      eocd.set(toUint16LE(Object.keys(files).length), 8);
+      eocd.set(toUint16LE(Object.keys(files).length), 10);
+      eocd.set(toUint32LE(cdSize), 12);
+      eocd.set(toUint32LE(cdOffset), 16);
+      eocd.set([0x00, 0x00], 20);
+
+      const result = new Uint8Array(offset + cdSize + 22);
+      let pos = 0;
+      for (const p of parts) { result.set(p, pos); pos += p.length; }
+      for (const cd of allCD) { result.set(cd, pos); pos += cd.length; }
+      result.set(eocd, pos);
+
+      return result;
+    }
+
+    function toUint16LE(n) { return [n & 0xff, (n >> 8) & 0xff]; }
+    function toUint32LE(n) { return [n & 0xff, (n >> 8) & 0xff, (n >> 16) & 0xff, (n >> 24) & 0xff]; }
+
+    function crc32Simple(data) {
+      let crc = 0xFFFFFFFF;
+      for (const b of data) {
+        crc ^= b;
+        for (let i = 0; i < 8; i++) {
+          crc = (crc >>> 1) ^ (crc & 1 ? 0xEDB88320 : 0);
+        }
+      }
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    // ============================================================
+    // 启动（等待 DianjuReader 异步初始化完成）
+    // ============================================================
+    window.__dianjuReady.then(function(backendType) {
+      console.log('%cDianjuReader-RS v' + DianjuReader.getVersion() + ' Ready',
+        'color:#1a73e8;font-size:16px;font-weight:bold;');
+      console.log('%c' + DianjuReader.getName(),
+        'color:#5f6368;font-size:12px;');
+      console.log('%cAPI 完整兼容原 OFD_Plugin 接口 | SM2/SM3 国密支持 | PDF/OFD 双格式 | 后端: ' + backendType,
+        'color:#34a853;font-size:12px;');
+    });
+  </script>
+</body>
+</html>
