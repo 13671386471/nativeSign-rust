@@ -1,3 +1,4 @@
+```
 dianju-reader-rs/
 ├── src/
 │   ├── lib.rs                 # 🚀 主入口 - WASM 暴露的 API
@@ -18,3 +19,4 @@ dianju-reader-rs/
 ├── pkg/                       # 📦 WASM 编译产物
 │   └── dianju_reader_rs.js    # JS 胶水代码
 └── Cargo.toml                 # Rust 项目配置
+```
